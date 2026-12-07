@@ -7,12 +7,13 @@ import {
   productsByCategory,
   relatedProducts,
 } from '@/data/products'
+import { withFallback } from '@/lib/supabase'
+import { supabaseCatalogService } from '@/services/supabase/catalog.service'
 import type { Brand, Category, Product } from '@/types'
 
 /**
- * Catalog service boundary — Phase 1 is backed by bundled mock data.
- * Phase 2: implement the same surface against Supabase PostgreSQL
- * `products`, `categories` and `brands` tables; callers do not change.
+ * Catalog service boundary — backed by Supabase PostgreSQL when configured,
+ * with the bundled mock catalogue as fallback. Callers never change.
  */
 export interface CatalogService {
   list(): Promise<Product[]>
@@ -27,7 +28,7 @@ export interface CatalogService {
 
 const delay = (ms = 60) => new Promise((r) => setTimeout(r, ms))
 
-export const catalogService: CatalogService = {
+const mockCatalogService: CatalogService = {
   async list() {
     await delay()
     return products.filter((p) => p.active !== false)
@@ -61,4 +62,15 @@ export const catalogService: CatalogService = {
     await delay()
     return brands.filter((b) => b.active !== false)
   },
+}
+
+export const catalogService: CatalogService = {
+  list: () => withFallback(() => supabaseCatalogService.list(), () => mockCatalogService.list()),
+  getById: (id) => withFallback(() => supabaseCatalogService.getById(id), () => mockCatalogService.getById(id)),
+  getBySlug: (slug) => withFallback(() => supabaseCatalogService.getBySlug(slug), () => mockCatalogService.getBySlug(slug)),
+  getByIds: (ids) => withFallback(() => supabaseCatalogService.getByIds(ids), () => mockCatalogService.getByIds(ids)),
+  listByCategory: (categoryId) => withFallback(() => supabaseCatalogService.listByCategory(categoryId), () => mockCatalogService.listByCategory(categoryId)),
+  listRelated: (product, limit) => withFallback(() => supabaseCatalogService.listRelated(product, limit), () => mockCatalogService.listRelated(product, limit)),
+  listCategories: () => withFallback(() => supabaseCatalogService.listCategories(), () => mockCatalogService.listCategories()),
+  listBrands: () => withFallback(() => supabaseCatalogService.listBrands(), () => mockCatalogService.listBrands()),
 }

@@ -1,12 +1,13 @@
 import { customers } from '@/data/customers'
 import { appStore, STORAGE_KEYS } from '@/lib/storage'
+import { isSupabaseConfigured } from '@/lib/supabase'
+import { supabaseAuthService } from '@/services/supabase/auth.service'
 import type { Customer } from '@/types'
 
 /**
- * Auth service boundary. Phase 1 keeps a mock session in localStorage —
- * sign-in accepts any well-formed credentials and returns a demo customer.
- * Phase 2: replace internals with Supabase Auth (email/password + OAuth),
- * map the session to `auth.users` and load the customer profile row.
+ * Auth service boundary — Supabase Auth when configured, else the mock
+ * localStorage session. Sessions hydrate asynchronously when Supabase is
+ * active (see AuthProvider); `current()` only reflects the mock backend.
  */
 export interface AuthSession {
   uid: string
@@ -34,11 +35,10 @@ function readSession(): AuthSession | null {
   return appStore.get<AuthSession | null>(STORAGE_KEYS.session, null)
 }
 
-export const authService = {
+const mockAuthService = {
   current(): AuthSession | null {
     return readSession()
   },
-
   async signIn(email: string, _password: string): Promise<AuthResult> {
     await delay()
     const known = customers.find((c) => c.email.toLowerCase() === email.toLowerCase())
@@ -47,7 +47,6 @@ export const authService = {
     appStore.set(STORAGE_KEYS.session, session)
     return { ok: true, session }
   },
-
   async signUp(name: string, email: string, _password: string): Promise<AuthResult> {
     await delay()
     const customer: Customer = {
@@ -63,16 +62,41 @@ export const authService = {
     appStore.set(STORAGE_KEYS.session, session)
     return { ok: true, session }
   },
-
   async signOut() {
     await delay(50)
     appStore.remove(STORAGE_KEYS.session)
   },
-
-  /** Mock reset — always "sends" successfully for a valid email. */
   async requestPasswordReset(email: string): Promise<AuthResult> {
     await delay()
     if (!email.includes('@')) return { ok: false, reason: 'Enter a valid email address.' }
     return { ok: true }
   },
+  async updateProfile(patch: { fullName?: string; phone?: string }): Promise<AuthResult> {
+    await delay()
+    const session = readSession()
+    if (!session) return { ok: false, reason: 'You are signed out.' }
+    const next: AuthSession = {
+      ...session,
+      customer: { ...session.customer, name: patch.fullName ?? session.customer.name, phone: patch.phone ?? session.customer.phone },
+    }
+    appStore.set(STORAGE_KEYS.session, next)
+    return { ok: true, session: next }
+  },
+}
+
+export const authService = {
+  /** Mock-session shortcut — Supabase mode hydrates through the provider. */
+  current(): AuthSession | null {
+    return isSupabaseConfigured() ? null : mockAuthService.current()
+  },
+  signIn: (email: string, password: string) =>
+    isSupabaseConfigured() ? supabaseAuthService.signIn(email, password) : mockAuthService.signIn(email, password),
+  signUp: (name: string, email: string, password: string) =>
+    isSupabaseConfigured() ? supabaseAuthService.signUp(name, email, password) : mockAuthService.signUp(name, email, password),
+  signOut: () =>
+    isSupabaseConfigured() ? supabaseAuthService.signOut() : mockAuthService.signOut(),
+  requestPasswordReset: (email: string) =>
+    isSupabaseConfigured() ? supabaseAuthService.requestPasswordReset(email) : mockAuthService.requestPasswordReset(email),
+  updateProfile: (patch: { fullName?: string; phone?: string }) =>
+    isSupabaseConfigured() ? supabaseAuthService.updateProfile(patch) : mockAuthService.updateProfile(patch),
 }

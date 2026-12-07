@@ -1,17 +1,19 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { usePageMeta } from '@/hooks/usePageMeta'
+import { isSupabaseConfigured } from '@/lib/supabase'
+import { authService } from '@/services/auth'
 import { validateEmailField, validatePassword } from '@/lib/validation'
 import { Field, TextInput } from '@/components/ui/forms'
 import { Spinner } from '@/components/ui/primitives'
 
-/** Admin sign-in — UI only; Phase 2 wires Supabase Auth + a server-checked admin role. */
+/** Admin sign-in — Supabase Auth + server-side staff/admin role check. */
 export function AdminLoginPage() {
   usePageMeta({ title: 'Admin sign in', noIndex: true })
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({})
+  const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({})
   const [busy, setBusy] = useState(false)
 
   const submit = async (e: React.FormEvent) => {
@@ -23,6 +25,27 @@ export function AdminLoginPage() {
     setErrors(next)
     if (next.email || next.password) return
     setBusy(true)
+
+    if (isSupabaseConfigured()) {
+      // authService.signIn returns the hydrated session incl. profile role —
+      // the context listener also picks the session up via onAuthStateChange.
+      const result = await authService.signIn(email, password)
+      setBusy(false)
+      if (!result.ok) {
+        setErrors({ form: result.reason ?? 'Sign in failed.' })
+        return
+      }
+      // Role comes from the profiles row — authorization is enforced by RLS
+      // and the staff Edge Functions; this check only gates the UI.
+      const role = result.session?.customer.role
+      if (role !== 'staff' && role !== 'admin') {
+        setErrors({ form: 'This account does not have administrator access.' })
+        return
+      }
+      navigate('/admin')
+      return
+    }
+
     await new Promise((r) => setTimeout(r, 400))
     setBusy(false)
     navigate('/admin')
@@ -43,11 +66,14 @@ export function AdminLoginPage() {
           <Field label="Password" required error={errors.password}>
             <TextInput type="password" value={password} invalid={!!errors.password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" placeholder="••••••••" />
           </Field>
+          {errors.form && <p className="text-center text-xs text-danger">{errors.form}</p>}
           <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
             {busy && <Spinner className="size-4 border-white/30 border-t-white" />}
             Sign in
           </button>
-          <p className="text-center text-xs text-muted">Demo — any credentials continue to the dashboard.</p>
+          {!isSupabaseConfigured() && (
+            <p className="text-center text-xs text-muted">Demo — any credentials continue to the dashboard.</p>
+          )}
         </form>
       </div>
     </div>

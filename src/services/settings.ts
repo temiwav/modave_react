@@ -1,21 +1,28 @@
 import { storeSettings } from '@/data/admin'
+import { withFallback } from '@/lib/supabase'
+import { supabaseSettingsService } from '@/services/supabase/settings.service'
 import type { StoreSettings } from '@/types'
 
 /**
- * Settings service boundary — Phase 1 returns the bundled mock document.
- * Phase 2: read/write a `store_settings` table (RLS: public read for
- * storefront-facing settings, admin-only write).
+ * Settings service boundary — reads the `store_settings` singleton row
+ * (public read / admin write via RLS) when Supabase is configured,
+ * otherwise the bundled mock document.
  */
 const delay = (ms = 40) => new Promise((r) => setTimeout(r, ms))
 
-export const settingsService = {
+const mockSettingsService = {
   async get(): Promise<StoreSettings> {
     await delay()
     return storeSettings
   },
-  /** Mock write — admin settings UI is functional but not persisted. */
   async update(_patch: Partial<StoreSettings>): Promise<{ ok: boolean }> {
     await delay()
     return { ok: true }
   },
+}
+
+export const settingsService = {
+  get: () => withFallback(() => supabaseSettingsService.get(), () => mockSettingsService.get()),
+  update: (patch: Partial<StoreSettings>) =>
+    withFallback(() => supabaseSettingsService.update(patch), () => mockSettingsService.update(patch)),
 }

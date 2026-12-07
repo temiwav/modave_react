@@ -20,9 +20,12 @@ import {
   X,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Link, Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { adminNav } from '@/config/navigation'
+import { useAuth } from '@/context/AuthProvider'
+import { isSupabaseConfigured } from '@/lib/supabase'
 import { cx } from '@/lib/format'
+import { Spinner } from '@/components/ui/primitives'
 
 const ICONS: Record<string, typeof Package> = {
   LayoutDashboard, Package, FolderTree, Tags, ShoppingBag, Users, TicketPercent,
@@ -150,6 +153,26 @@ export function AdminShell() {
   )
 }
 
-export function AdminOnly({ children }: { children: ReactNode }) {
+/**
+ * Route gate for /admin/* — UX only; the database enforces authorization via
+ * RLS + is_staff()/is_admin(), and staff Edge Functions verify the role
+ * server-side. With Supabase configured this requires a signed-in session
+ * whose profile carries a staff/admin role; without it, the Phase-1 demo
+ * admin stays open.
+ */
+export function RequireAdmin({ children }: { children: ReactNode }) {
+  const { session, isReady } = useAuth()
+  if (!isSupabaseConfigured()) return <>{children}</>
+  if (!isReady) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-canvas">
+        <Spinner className="size-6 border-line border-t-accent" />
+      </div>
+    )
+  }
+  const role = session?.customer.role
+  if (!session || (role !== 'staff' && role !== 'admin')) {
+    return <Navigate to="/admin/login" replace />
+  }
   return <>{children}</>
 }

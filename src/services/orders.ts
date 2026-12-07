@@ -1,14 +1,15 @@
 import { orderByNumber, ordersByCustomer } from '@/data/orders'
 import { appStore, STORAGE_KEYS } from '@/lib/storage'
+import { withFallback } from '@/lib/supabase'
+import { supabaseOrderService } from '@/services/supabase/orders.service'
 import type { Address, CartLine, Order } from '@/types'
 
 /**
- * Order service boundary. Phase 1 stores locally-generated orders in
- * localStorage alongside the bundled mock orders.
- * Phase 2: placeOrder → a server-side order-creation Edge Function (server
- * re-pricing, transactional insert); trackOrder → a public Edge Function
- * (RLS-scoped, no cross-customer leakage); listUserOrders → a Supabase
- * `orders` query scoped to the authenticated user.
+ * Order service boundary. placeOrder → the create-order Edge Function
+ * (transactional, server-side re-pricing); trackOrder → the public
+ * track-order Edge Function (safe projection); listUserOrders → an
+ * RLS-scoped `orders` query. Mock localStorage orders remain the fallback
+ * when Supabase is unconfigured or the functions aren't deployed yet.
  */
 export interface PlaceOrderInput {
   userId: string
@@ -20,6 +21,8 @@ export interface PlaceOrderInput {
   shippingAddress?: Address
   couponCode?: string
   notes?: string
+  /** Stable per-attempt key — duplicate submissions return the same order. */
+  idempotencyKey?: string
   totals: { subtotal: number; discount: number; deliveryFee: number; tax: number; total: number }
 }
 
@@ -49,8 +52,15 @@ function saveLocalOrder(order: Order) {
   appStore.set(STORAGE_KEYS.recentOrders, [order, ...localOrders()].slice(0, 20))
 }
 
-export const orderService = {
-  /** Phase-1 mock: builds a pending order, no payment, no stock change. */
+export interface OrderService {
+  placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResult>
+  trackOrder(orderNumber: string, email?: string): Promise<Order | undefined>
+  getByNumber(orderNumber: string): Promise<Order | undefined>
+  listUserOrders(userId: string): Promise<Order[]>
+}
+
+const mockOrderService: OrderService = {
+  /** Mock: builds a pending order, no payment, no stock change. */
   async placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResult> {
     await delay()
     if (!input.lines.length) return { ok: false, reason: 'Your cart is empty.' }
@@ -96,7 +106,7 @@ export const orderService = {
   },
 
   /** Public tracking — searches mock + locally placed orders by order number. */
-  async trackOrder(orderNumber: string): Promise<Order | undefined> {
+  async trackOrder(orderNumber: string, _email?: string): Promise<Order | undefined> {
     await delay()
     return (
       localOrders().find((o) => o.orderNumber.toLowerCase() === orderNumber.toLowerCase()) ??
@@ -115,4 +125,15 @@ export const orderService = {
       b.createdAt.localeCompare(a.createdAt),
     )
   },
+}
+
+export const orderService: OrderService = {
+  placeOrder: (input) =>
+    withFallback(() => supabaseOrderService.placeOrder(input), () => mockOrderService.placeOrder(input)),
+  trackOrder: (orderNumber, email) =>
+    withFallback(() => supabaseOrderService.trackOrder(orderNumber, email), () => mockOrderService.trackOrder(orderNumber, email)),
+  getByNumber: (orderNumber) =>
+    withFallback(() => supabaseOrderService.getByNumber(orderNumber), () => mockOrderService.getByNumber(orderNumber)),
+  listUserOrders: (userId) =>
+    withFallback(() => supabaseOrderService.listUserOrders(userId), () => mockOrderService.listUserOrders(userId)),
 }

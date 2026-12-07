@@ -2,19 +2,25 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react'
+import { isSupabaseConfigured } from '@/lib/supabase'
 import { authService, type AuthSession } from '@/services/auth'
+import { supabaseAuthService } from '@/services/supabase/auth.service'
 
 export interface AuthContextValue {
   session: AuthSession | null
   isSignedIn: boolean
+  /** False until the initial Supabase session restore completes. */
+  isReady: boolean
   signIn: (email: string, password: string) => Promise<{ ok: boolean; reason?: string }>
   signUp: (name: string, email: string, password: string) => Promise<{ ok: boolean; reason?: string }>
   signOut: () => Promise<void>
   requestPasswordReset: (email: string) => Promise<{ ok: boolean; reason?: string }>
+  updateProfile: (patch: { fullName?: string; phone?: string }) => Promise<{ ok: boolean; reason?: string }>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -25,9 +31,36 @@ export function useAuth() {
   return ctx
 }
 
-/** Phase-1 mock auth — localStorage session via authService. */
+const SUPABASE = isSupabaseConfigured()
+
+/**
+ * Supabase Auth when configured (server-verified sessions, profile rows);
+ * localStorage mock session otherwise. `isReady` guards flashes of
+ * signed-out UI while the real session restores.
+ */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(() => authService.current())
+  const [isReady, setIsReady] = useState(!SUPABASE)
+
+  useEffect(() => {
+    if (!SUPABASE) return
+    let mounted = true
+    const hydrate = async () => {
+      const s = await supabaseAuthService.hydrate().catch(() => null)
+      if (mounted) {
+        setSession(s)
+        setIsReady(true)
+      }
+    }
+    void hydrate()
+    const unsubscribe = supabaseAuthService.onAuthChange((s) => {
+      if (mounted) setSession(s)
+    })
+    return () => {
+      mounted = false
+      unsubscribe()
+    }
+  }, [])
 
   const signIn = useCallback(async (email: string, password: string) => {
     const result = await authService.signIn(email, password)
@@ -51,16 +84,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   )
 
+  const updateProfile = useCallback(async (patch: { fullName?: string; phone?: string }) => {
+    const result = await authService.updateProfile(patch)
+    if (result.ok && result.session) setSession(result.session)
+    return { ok: result.ok, reason: result.reason }
+  }, [])
+
   const value = useMemo<AuthContextValue>(
     () => ({
       session,
       isSignedIn: session != null,
+      isReady,
       signIn,
       signUp,
       signOut,
       requestPasswordReset,
+      updateProfile,
     }),
-    [session, signIn, signUp, signOut, requestPasswordReset],
+    [session, isReady, signIn, signUp, signOut, requestPasswordReset, updateProfile],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

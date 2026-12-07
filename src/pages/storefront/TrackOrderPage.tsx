@@ -16,6 +16,7 @@ import { OrderTimeline } from '@/components/storefront/OrderTimeline'
 export function TrackOrderPage() {
   usePageMeta({ title: 'Track your order' })
   const [orderNumber, setOrderNumber] = useState('')
+  const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<Order | null>(null)
   const [searched, setSearched] = useState(false)
@@ -25,7 +26,7 @@ export function TrackOrderPage() {
     if (!q) return
     setLoading(true)
     setSearched(true)
-    setResult((await orderService.trackOrder(q)) ?? null)
+    setResult((await orderService.trackOrder(q, email.trim() || undefined)) ?? null)
     setLoading(false)
   }
 
@@ -60,6 +61,14 @@ export function TrackOrderPage() {
               className="field pl-10 font-mono uppercase"
             />
           </div>
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="Order email (for full details)"
+            aria-label="Order email"
+            className="field w-full sm:w-64"
+          />
           <button type="submit" className="btn btn-primary" disabled={loading}>
             {loading ? <Spinner className="size-4 border-white/30 border-t-white" /> : 'Track'}
           </button>
@@ -89,12 +98,16 @@ export function TrackOrderPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="rounded-card-lg border border-line bg-paper p-5 text-sm">
                 <h2 className="font-semibold">Delivery</h2>
-                {result.shippingAddress ? (
+                {result.shippingAddress?.fullName ? (
                   <address className="mt-2 not-italic text-muted">
                     <p className="font-medium text-ink">{result.shippingAddress.fullName}</p>
                     <p>{result.shippingAddress.line1}</p>
                     <p>{result.shippingAddress.city}, {result.shippingAddress.state}</p>
                   </address>
+                ) : result.shippingAddress?.city || result.shippingAddress?.state ? (
+                  <p className="mt-2 text-muted">
+                    Delivering to {[result.shippingAddress.city, result.shippingAddress.state].filter(Boolean).join(', ')}
+                  </p>
                 ) : (
                   <p className="mt-2 text-muted">Store pickup — Modave Studio, Lagos.</p>
                 )}

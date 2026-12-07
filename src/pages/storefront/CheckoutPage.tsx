@@ -1,5 +1,5 @@
 import { CheckCircle2, CreditCard, Info, MapPin, TicketPercent, Truck } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { paymentMethods, deliveryMethods, nigerianStates } from '@/config/commerce'
 import { coupons } from '@/data/admin'
@@ -48,6 +48,8 @@ export function CheckoutPage() {
   const cart = useCart()
   const { session } = useAuth()
   const { toast } = useToast()
+  // One key per checkout mount — a double-submit returns the same order.
+  const idempotencyKey = useRef(crypto.randomUUID()).current
   const navigate = useNavigate()
 
   const [values, setValues] = useState<CheckoutValues>(emptyCheckoutValues)
@@ -108,6 +110,7 @@ export function CheckoutPage() {
       shippingAddress: values.deliveryMethod === 'pickup' ? undefined : checkoutAddress(values),
       couponCode: appliedCoupon,
       notes: values.notes.trim() || undefined,
+      idempotencyKey,
       totals,
     })
     setPlacing(false)

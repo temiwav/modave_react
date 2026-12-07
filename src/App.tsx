@@ -6,7 +6,7 @@ import { ShopUiProvider } from '@/context/ShopUiProvider'
 import { ToastProvider } from '@/context/ToastProvider'
 import { WishlistProvider } from '@/context/WishlistProvider'
 import { CompareTray } from '@/components/product/CompareTray'
-import { AdminShell } from '@/components/admin/AdminShell'
+import { AdminShell, RequireAdmin } from '@/components/admin/AdminShell'
 import { StorefrontLayout } from '@/components/layout/StorefrontLayout'
 
 // Storefront
@@ -71,7 +71,7 @@ export default function App() {
                 <Routes>
                   {/* Admin — separate chrome from the storefront */}
                   <Route path="/admin/login" element={<AdminLoginPage />} />
-                  <Route path="/admin" element={<AdminShell />}>
+                  <Route path="/admin" element={<RequireAdmin><AdminShell /></RequireAdmin>}>
                     <Route index element={<AdminDashboardPage />} />
                     <Route path="products" element={<AdminProductsPage />} />
                     <Route path="categories" element={<AdminCategoriesPage />} />
