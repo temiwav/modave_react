@@ -12,6 +12,17 @@ dist
 dist-ssr
 *.local
 
+# Env & secrets — never commit credentials
+.env
+.env.*
+!.env.example
+
+# Vercel
+.vercel
+
+# Stray asset dump — not part of the app, kept untracked
+product images/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
