@@ -5,7 +5,7 @@ import { validateEmailField, validatePassword } from '@/lib/validation'
 import { Field, TextInput } from '@/components/ui/forms'
 import { Spinner } from '@/components/ui/primitives'
 
-/** Admin sign-in — UI only; Phase 2 wires Firebase Auth + admin role claim. */
+/** Admin sign-in — UI only; Phase 2 wires Supabase Auth + a server-checked admin role. */
 export function AdminLoginPage() {
   usePageMeta({ title: 'Admin sign in', noIndex: true })
   const navigate = useNavigate()

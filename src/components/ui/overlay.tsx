@@ -96,9 +96,9 @@ export function Drawer({
       />
       <div
         className={cx(
-          'absolute top-0 flex h-full w-full flex-col bg-paper animate-slide-in',
+          'absolute top-0 flex h-full w-full flex-col bg-paper',
           width,
-          side === 'right' ? 'right-0 shadow-drawer' : 'left-0 shadow-lg [animation-name:none] animate-fade-in',
+          side === 'right' ? 'right-0 shadow-drawer animate-slide-in-right' : 'left-0 shadow-lg animate-slide-in',
         )}
       >
         {title !== undefined && (

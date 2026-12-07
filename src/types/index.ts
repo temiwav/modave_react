@@ -1,7 +1,7 @@
 /**
  * Modave domain types — shared by storefront, admin, mock data and the
- * service layer. Shapes are intentionally close to Firestore document
- * models so Phase 2 can swap mock services for Firebase-backed ones.
+ * service layer. Shapes are intentionally close to relational row models so
+ * Phase 2 can swap mock services for Supabase/PostgreSQL-backed ones.
  */
 
 export type CategoryId =

@@ -11,8 +11,8 @@ import type { Brand, Category, Product } from '@/types'
 
 /**
  * Catalog service boundary — Phase 1 is backed by bundled mock data.
- * Phase 2: implement the same surface against Firestore `products`,
- * `categories` and `brands` collections; callers do not change.
+ * Phase 2: implement the same surface against Supabase PostgreSQL
+ * `products`, `categories` and `brands` tables; callers do not change.
  */
 export interface CatalogService {
   list(): Promise<Product[]>

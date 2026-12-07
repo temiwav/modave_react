@@ -1,8 +1,9 @@
 import { CheckCircle2, CreditCard, Info, MapPin, TicketPercent, Truck } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { paymentMethods, deliveryMethods, estimateDeliveryFee, nigerianStates } from '@/config/commerce'
+import { paymentMethods, deliveryMethods, nigerianStates } from '@/config/commerce'
 import { coupons } from '@/data/admin'
+import { useAuth } from '@/context/AuthProvider'
 import { useCart } from '@/context/CartProvider'
 import { useToast } from '@/context/ToastProvider'
 import { usePageMeta } from '@/hooks/usePageMeta'
@@ -45,6 +46,7 @@ function SectionCard({
 export function CheckoutPage() {
   usePageMeta({ title: 'Checkout' })
   const cart = useCart()
+  const { session } = useAuth()
   const { toast } = useToast()
   const navigate = useNavigate()
 
@@ -70,13 +72,7 @@ export function CheckoutPage() {
     return Math.min(coupon.maximumDiscount ?? raw, raw)
   }, [appliedCoupon, subtotal])
 
-  const deliveryFee = estimateDeliveryFee(
-    subtotal - discount,
-    values.state || undefined,
-    values.deliveryMethod,
-  )
-  const totals = { ...calculateTotals(cart.lines, values.state || undefined, values.deliveryMethod, discount), deliveryFee }
-  totals.total = Math.max(0, subtotal - discount) + deliveryFee
+  const totals = calculateTotals(cart.lines, values.state || undefined, values.deliveryMethod, discount)
 
   const applyCoupon = () => {
     const code = couponInput.trim().toUpperCase()
@@ -103,7 +99,7 @@ export function CheckoutPage() {
     }
     setPlacing(true)
     const result = await orderService.placeOrder({
-      userId: 'guest',
+      userId: session?.uid ?? 'guest',
       lines: cart.lines,
       customer: { name: values.name.trim(), email: values.email.trim(), phone: values.phone.trim() },
       paymentMethod: values.paymentMethod,

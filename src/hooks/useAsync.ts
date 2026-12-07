@@ -15,8 +15,11 @@ export function useAsync<T>(key: string, load: () => Promise<T>): AsyncState<T> 
     error: null,
   })
   const loadRef = useRef(load)
-  loadRef.current = load
   const [tick, setTick] = useState(0)
+
+  useEffect(() => {
+    loadRef.current = load
+  })
 
   useEffect(() => {
     let cancelled = false

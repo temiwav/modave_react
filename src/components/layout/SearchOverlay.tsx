@@ -25,14 +25,14 @@ export function SearchOverlay() {
       inputRef.current?.focus()
       void catalogService.list().then(setAll)
       document.body.style.overflow = 'hidden'
-      const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
+      const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setSearchOpen(false)
       document.addEventListener('keydown', onKey)
       return () => {
         document.removeEventListener('keydown', onKey)
         document.body.style.overflow = ''
       }
     }
-  }, [searchOpen])
+  }, [searchOpen, setSearchOpen])
 
   useEffect(() => {
     const q = query.trim().toLowerCase()

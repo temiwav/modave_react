@@ -1,7 +1,7 @@
 /**
  * Namespaced localStorage wrapper — the Phase-1 persistence boundary for
- * cart, wishlist, compare and the mock session. Swap `appStore` internals
- * for Firestore sync in Phase 2 without touching call sites.
+ * cart, wishlist, compare and the mock session. Cart/wishlist can gain
+ * server-side (Supabase) sync in Phase 2 without touching call sites.
  */
 export interface KeyValueStore {
   get<T>(key: string, fallback: T): T

@@ -5,8 +5,8 @@ import type { Customer } from '@/types'
 /**
  * Auth service boundary. Phase 1 keeps a mock session in localStorage —
  * sign-in accepts any well-formed credentials and returns a demo customer.
- * Phase 2: replace internals with Firebase Auth (email/password + Google)
- * and map the session to `users/{uid}`.
+ * Phase 2: replace internals with Supabase Auth (email/password + OAuth),
+ * map the session to `auth.users` and load the customer profile row.
  */
 export interface AuthSession {
   uid: string

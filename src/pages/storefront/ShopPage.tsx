@@ -43,7 +43,7 @@ export function ShopPage() {
       categories: cat ? [cat.id] : [],
     }))
     setPage(1)
-  }, [category, searchParams])
+  }, [cat, searchParams])
 
   const updateQuery = (q: string) => {
     setFilters((f) => ({ ...f, query: q }))

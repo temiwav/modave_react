@@ -44,8 +44,8 @@ const loadItems = () => sanitiseCartItems(appStore.get<unknown>(STORAGE_KEYS.car
 
 /**
  * Cart is device-local (localStorage) in Phase 1 — same boundary the
- * original site's MDV.cart used. Phase 2 can sync to Firestore without
- * changing this context's API.
+ * original site's MDV.cart used. Phase 2 can optionally sync to a
+ * server-side cart (Supabase) without changing this context's API.
  */
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>(loadItems)

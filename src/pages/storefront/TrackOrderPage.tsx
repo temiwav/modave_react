@@ -10,8 +10,8 @@ import { Breadcrumbs, Spinner, StatusBadge } from '@/components/ui/primitives'
 import { OrderTimeline } from '@/components/storefront/OrderTimeline'
 
 /**
- * Public order tracking — designed around a future public
- * trackOrder Cloud Function endpoint; currently served by mock data.
+ * Public order tracking — designed around a future public track-order
+ * endpoint (Supabase Edge Function, RLS-scoped); currently served by mock data.
  */
 export function TrackOrderPage() {
   usePageMeta({ title: 'Track your order' })

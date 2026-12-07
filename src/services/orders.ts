@@ -5,8 +5,10 @@ import type { Address, CartLine, Order } from '@/types'
 /**
  * Order service boundary. Phase 1 stores locally-generated orders in
  * localStorage alongside the bundled mock orders.
- * Phase 2: placeOrder → createOrder Cloud Function; trackOrder → trackOrder
- * Cloud Function; listUserOrders → Firestore `orders` query.
+ * Phase 2: placeOrder → a server-side order-creation Edge Function (server
+ * re-pricing, transactional insert); trackOrder → a public Edge Function
+ * (RLS-scoped, no cross-customer leakage); listUserOrders → a Supabase
+ * `orders` query scoped to the authenticated user.
  */
 export interface PlaceOrderInput {
   userId: string

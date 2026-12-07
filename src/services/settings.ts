@@ -3,7 +3,8 @@ import type { StoreSettings } from '@/types'
 
 /**
  * Settings service boundary — Phase 1 returns the bundled mock document.
- * Phase 2: read/write the `settings/app` Firestore document.
+ * Phase 2: read/write a `store_settings` table (RLS: public read for
+ * storefront-facing settings, admin-only write).
  */
 const delay = (ms = 40) => new Promise((r) => setTimeout(r, ms))
 

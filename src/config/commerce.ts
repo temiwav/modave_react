@@ -56,6 +56,9 @@ export const deliveryMethods: DeliveryMethod[] = [
 export const deliveryMethodInfo = (id: string) =>
   deliveryMethods.find((m) => m.id === id) ?? deliveryMethods[0]!
 
+/** Free standard delivery above this subtotal (₦) — advertised store policy. */
+export const FREE_DELIVERY_THRESHOLD = 50_000
+
 /** Per-state standard delivery fees (₦) — mirrors original store assumptions. */
 export const deliveryRates = {
   defaultFee: 3500,
@@ -71,7 +74,10 @@ export const deliveryRates = {
   otherStatesFee: 5000,
 }
 
-/** Express is 2× standard, pickup is free — same rule as the reference backend. */
+/**
+ * Express is 2× standard, pickup is free, standard is free over the
+ * free-delivery threshold — mirrors the original store's shipping policy.
+ */
 export function estimateDeliveryFee(
   subtotal: number,
   state?: string,
@@ -81,6 +87,7 @@ export function estimateDeliveryFee(
   const standard = state
     ? (deliveryRates.byState[state] ?? deliveryRates.otherStatesFee)
     : deliveryRates.defaultFee
+  if (method === 'standard' && subtotal >= FREE_DELIVERY_THRESHOLD) return 0
   return method === 'express' ? standard * 2 : standard
 }
 

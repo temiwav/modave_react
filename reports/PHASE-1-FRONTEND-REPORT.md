@@ -6,16 +6,16 @@ Date: 2026-12-07 · Status: Complete (frontend-only)
 
 Independent Vite + React 19 + TypeScript SPA. No backend connections — everything
 runs on typed mock data and localStorage, behind service boundaries shaped like
-the future Firestore / Cloud Functions surface.
+the future Supabase (PostgreSQL + Edge Functions) surface.
 
 ```
 src/
 ├─ app entry: main.tsx → App.tsx (providers + routes)
-├─ types/index.ts        — Firestore-shaped domain types (Product, Order, Customer, …)
+├─ types/index.ts        — relation-shaped domain types (Product, Order, Customer, …)
 ├─ config/               — site.ts, commerce.ts (payments, delivery, states), navigation.ts
 ├─ lib/                  — cart math, delivery fees, filters, validation, format, storage
 ├─ data/                 — mock catalogue, orders, customers, coupons, banners, blog, FAQ
-├─ services/             — catalog / orders / auth / settings (mock impls, Firebase-ready)
+├─ services/             — catalog / orders / auth / settings (mock impls, Supabase-ready)
 ├─ context/              — Auth, Cart, Wishlist, Toast, ShopUi providers
 ├─ hooks/                — useAsync, usePageMeta, useAddToCart
 ├─ components/
@@ -101,22 +101,25 @@ dashboard stats aggregator.
 localStorage via `appStore` (namespaced `modave.*` keys) — same device-local
 pattern as the original `MDV.cart`. Cart lines clamp to stock, merge by
 product+variant; wishlist and compare are id lists resolved against the
-catalogue. Interfaces (`CartItem`, `Wishlist ids`) map cleanly onto Firestore
-`carts`/`users/{uid}/wishlist` in Phase 2.
+catalogue. Interfaces (`CartItem`, `Wishlist ids`) map cleanly onto Supabase
+PostgreSQL tables (e.g. `cart_items`, `wishlist_items`) in Phase 2.
 
 ## 7. Phase 2 readiness — integration points
 
-| Boundary | Now | Phase 2 |
+> **Updated:** the backend target is **Supabase** (PostgreSQL + Supabase Auth +
+> Storage + Edge Functions). See `reports/SUPABASE-ARCHITECTURE-NOTES.md`.
+
+| Boundary | Now | Phase 2 (Supabase) |
 |---|---|---|
-| `services/catalog.ts` | bundled mock | Firestore `products/categories/brands` |
-| `services/orders.ts` `placeOrder` | local order doc | `createOrder` callable (server pricing) |
-| `services/orders.ts` `trackOrder` | mock lookup | public `trackOrder` callable |
-| `services/auth.ts` | localStorage session | Firebase Auth + `users/{uid}` |
-| `services/settings.ts` | bundled settings | `settings/app` document |
-| Checkout payment step | mock | `initializePayment` + provider redirect |
-| Admin CRUD / uploads | local state | admin services + `adminUploadImage` |
-| Admin secrets fields | not stored | `privatePaymentSettings/{provider}` (client-read denied) |
-| Newsletter form | local success state | newsletter function / Brevo |
+| `services/catalog.ts` | bundled mock | `products`/`categories`/`brands` tables |
+| `services/orders.ts` `placeOrder` | local order doc | order-creation Edge Function (server re-pricing, transaction) |
+| `services/orders.ts` `trackOrder` | mock lookup | public track-order Edge Function (RLS-scoped) |
+| `services/auth.ts` | localStorage session | Supabase Auth + `customer_profiles` row |
+| `services/settings.ts` | bundled settings | `store_settings` table (admin-write via RLS) |
+| Checkout payment step | mock | payment-init Edge Function + provider redirect |
+| Admin CRUD / uploads | local state | admin services + Supabase Storage (RLS-gated) |
+| Admin secrets fields | not stored | Edge Function secrets / server-only config |
+| Newsletter form | local success state | newsletter Edge Function / Brevo |
 
 ## 8. Testing results
 
@@ -134,7 +137,7 @@ catalogue. Interfaces (`CartItem`, `Wishlist ids`) map cleanly onto Firestore
   are realistic placeholders, easy to replace
 - "Bookings" is modelled as a pre-order/limited-drop category (the original had a
   Bookings nav item but no functional feature)
-- Admin product image upload is UI-disabled (Phase 2 `adminUploadImage`)
+- Admin product image upload is UI-disabled (Phase 2 Supabase Storage upload)
 - Bundle warning: main chunk ~537 kB before gzip — admin is lazy-loaded; further
   splitting possible if needed
 - 16 oxlint style warnings (non-blocking)

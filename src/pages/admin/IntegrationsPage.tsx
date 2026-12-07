@@ -103,8 +103,8 @@ export function AdminIntegrationsPage() {
                   </button>
                 </div>
               </Field>
-              <Field label="Webhook URL" hint="Paste this into the provider dashboard in Phase 2">
-                <TextInput value={p.keys.webhook || `https://africa-south1-modave.cloudfunctions.net/${p.id}Webhook`} onChange={(e) => patch(p.id, { keys: { ...p.keys, webhook: e.target.value } })} />
+              <Field label="Webhook URL" hint="Edge Function endpoint — paste into the provider dashboard in Phase 2">
+                <TextInput value={p.keys.webhook || `https://<project-ref>.supabase.co/functions/v1/${p.id}-webhook`} onChange={(e) => patch(p.id, { keys: { ...p.keys, webhook: e.target.value } })} />
               </Field>
               <div className="flex items-center justify-between">
                 <span className="text-xs text-muted">
