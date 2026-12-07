@@ -1,0 +1,268 @@
+@import 'tailwindcss';
+
+/* --------------------------------------------------------------------------
+   Modave fonts — Kumbh Sans (display) + Instrument Sans (body/UI)
+   Self-hosted variable fonts carried over from the original project.
+   The Kumbh "math" subset carries the Naira sign (U+20A6).
+   -------------------------------------------------------------------------- */
+@font-face {
+  font-family: 'Kumbh Sans';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(/fonts/c4mw1n92AsfhuCq6tVsaoIx1LQICk0boNoq0ShMzVo0iPw.woff2) format('woff2');
+  unicode-range: U+20A0-20AB, U+2034-2037, U+2057, U+2074, U+2190-21E5, U+2212-22FF, U+2308-237A, U+25AF, U+266D-266F;
+}
+@font-face {
+  font-family: 'Kumbh Sans';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(/fonts/c4mw1n92AsfhuCq6tVsaoIx1LQICk0boNoq0ShNBVo0iPw.woff2) format('woff2');
+  unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Kumbh Sans';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(/fonts/c4mw1n92AsfhuCq6tVsaoIx1LQICk0boNoq0ShNPVo0.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(/fonts/pxiTypc9vsFDm051Uf6KVwgkfoSxQ0GsQv8ToedPibnr0SZe1Q.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(/fonts/pxiTypc9vsFDm051Uf6KVwgkfoSxQ0GsQv8ToedPibnr0She1YmV.woff2) format('woff2');
+  unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(/fonts/pxitypc9vsFDm051Uf6KVwgkfoSbSnNPooZAN0lInHGpCWNu15GR.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2215, U+FEFF, U+FFFD;
+}
+
+/* --------------------------------------------------------------------------
+   Modave design tokens — "Ink & Paper" (ported from css/design-system.css)
+   -------------------------------------------------------------------------- */
+@theme {
+  --font-display: 'Kumbh Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Instrument Sans', 'Kumbh Sans', ui-sans-serif, system-ui, sans-serif;
+
+  /* Core palette */
+  --color-ink: #171412;
+  --color-ink-soft: #3d3833;
+  --color-muted: #6f6760;
+  --color-faint: #9a918a;
+  --color-paper: #ffffff;
+  --color-canvas: #f7f4f0;
+  --color-canvas-deep: #efeae3;
+  --color-line: #e8e1d9;
+  --color-line-strong: #d8cfc4;
+
+  /* Accent — refined brick red */
+  --color-accent: #c2402b;
+  --color-accent-strong: #a33220;
+  --color-accent-soft: #fbede9;
+  --color-accent-press: #8c2a1b;
+
+  /* Semantic */
+  --color-success: #2f7d46;
+  --color-success-soft: #e8f3eb;
+  --color-warning: #a96c17;
+  --color-warning-soft: #faf1df;
+  --color-danger: #b02318;
+  --color-danger-soft: #fbeae8;
+  --color-info: #4b5e75;
+  --color-info-soft: #edf1f5;
+
+  /* Radius — squared-off, no pill buttons */
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-card-lg: 16px;
+
+  /* Elevation — soft, warm-tinted */
+  --shadow-xs: 0 1px 2px rgb(23 20 18 / 0.06);
+  --shadow-sm: 0 1px 3px rgb(23 20 18 / 0.08), 0 1px 2px rgb(23 20 18 / 0.05);
+  --shadow-md: 0 4px 12px rgb(23 20 18 / 0.08), 0 2px 4px rgb(23 20 18 / 0.05);
+  --shadow-lg: 0 12px 32px rgb(23 20 18 / 0.12), 0 4px 8px rgb(23 20 18 / 0.06);
+  --shadow-drawer: -8px 0 32px rgb(23 20 18 / 0.16);
+
+  /* Motion */
+  --ease-mdv: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  --animate-fade-in: fade-in 0.18s var(--ease-mdv);
+  --animate-slide-in: slide-in 0.22s var(--ease-mdv);
+  --animate-slide-up: slide-up 0.25s var(--ease-mdv);
+  --animate-marquee: marquee 18s linear infinite;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes slide-in {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(0); }
+  }
+  @keyframes slide-up {
+    from { transform: translateY(16px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-paper font-body text-ink antialiased;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-display tracking-[-0.02em];
+  }
+  ::selection {
+    background: var(--color-accent);
+    color: #fff;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  button, [role='button'], summary, select, label[for] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type='number'] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  input[type='search']::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    -webkit-appearance: none;
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8;
+  }
+
+  /* --- Controls (mirrors .mdv-input / .mdv-field) --- */
+  .field {
+    @apply h-11 w-full rounded-control border border-line bg-paper px-3.5 text-sm text-ink transition-colors placeholder:text-faint hover:border-line-strong focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20;
+  }
+  .field-invalid {
+    @apply border-danger hover:border-danger focus:border-danger focus:ring-danger/20;
+  }
+  .checkbox {
+    @apply size-4 shrink-0 rounded-[4px] border-line accent-accent;
+  }
+
+  /* --- Buttons (mirrors .mdv-btn) --- */
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-control border border-transparent px-6 text-sm font-semibold tracking-[0.08em] uppercase transition-all duration-150 select-none;
+  }
+  .btn:active {
+    transform: translateY(1px);
+  }
+  .btn:disabled,
+  .btn[aria-disabled='true'] {
+    @apply opacity-45;
+    transform: none;
+  }
+  .btn-primary {
+    @apply bg-ink text-white hover:bg-ink-soft;
+  }
+  .btn-accent {
+    @apply bg-accent text-white hover:bg-accent-strong;
+  }
+  .btn-outline {
+    @apply border-ink bg-transparent text-ink hover:bg-ink hover:text-white;
+  }
+  .btn-outline-light {
+    @apply border-white/70 bg-transparent text-white hover:bg-white hover:text-ink;
+  }
+  .btn-ghost {
+    @apply bg-transparent text-ink hover:bg-canvas-deep;
+  }
+  .btn-soft {
+    @apply bg-accent-soft text-accent-strong hover:bg-accent hover:text-white;
+  }
+  .btn-danger {
+    @apply bg-danger text-white hover:bg-accent-press;
+  }
+  .btn-sm {
+    @apply min-h-9 px-4 text-xs;
+  }
+  .btn-lg {
+    @apply min-h-[52px] px-8;
+  }
+  .btn-block {
+    @apply w-full;
+  }
+
+  /* --- Badges (mirrors .mdv-badge) --- */
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-[4px] px-2 py-0.5 text-[11px] font-semibold tracking-[0.08em] uppercase;
+  }
+  .badge-sale { @apply bg-accent text-white; }
+  .badge-new { @apply bg-ink text-white; }
+  .badge-accent { @apply bg-accent text-white; }
+  .badge-ink { @apply bg-ink text-white; }
+  .badge-success { @apply bg-success-soft text-success; }
+  .badge-warning { @apply bg-warning-soft text-warning; }
+  .badge-danger { @apply bg-danger-soft text-danger; }
+  .badge-info { @apply bg-info-soft text-info; }
+  .badge-outline { @apply border border-line bg-paper text-muted; }
+
+  /* --- Chips (variant pickers, filter pills — mirrors .mdv-chip) --- */
+  .chip {
+    @apply inline-flex min-h-9 items-center justify-center rounded-control border px-3 text-xs font-medium transition-colors;
+  }
+  .chip-outline {
+    @apply border-line bg-paper text-muted hover:border-ink hover:text-ink;
+  }
+  .chip-active {
+    @apply border-ink bg-ink text-white;
+  }
+
+  /* --- Page rhythm --- */
+  .section {
+    @apply py-12 sm:py-16;
+  }
+  .kicker {
+    @apply text-xs font-semibold tracking-[0.14em] text-accent uppercase;
+  }
+
+  .scrollbar-none {
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+}
