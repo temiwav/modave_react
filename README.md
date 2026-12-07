@@ -1,32 +1,31 @@
-# React + TypeScript + Vite
+# Modave — React storefront + admin
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Phase 1 frontend rebuild of the Modave ecommerce store (original: `C:\dev\modave-temi`,
+PHP). Independent React 19 + TypeScript + Vite + Tailwind CSS 4 app, architecture
+informed by `C:\dev\Squar2Cart`. Mock-data backed; Phase 2 swaps services for Firebase.
 
-Currently, two official plugins are available:
+## Run
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev        # http://localhost:5173 (or next free port)
+npm run build      # typecheck + production build → dist/
+npm run lint       # oxlint
+npm run preview    # serve dist/
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Layout
+
+- `src/pages/storefront` — home, shop, product, cart, checkout, confirmation, tracking, compare, wishlist
+- `src/pages/auth` — sign in / register / forgot password (mock auth)
+- `src/pages/account` — dashboard, orders, order detail, addresses, profile
+- `src/pages/admin` — login + 14-module dashboard (lazy-loaded)
+- `src/pages/content` — about, contact, FAQ, terms, privacy, blog, 404
+- `src/context` — auth, cart, wishlist, toast, shop-ui providers (localStorage persistence)
+- `src/services` — mock services shaped like the future Firestore/Functions boundary
+- `src/data` — typed mock catalogue, orders, customers, admin data
+- `src/lib` — cart math, delivery fees, filters, validation, formatting, storage
+- `src/config` — site identity, commerce rules, navigation
+- `src/index.css` — Ink & Paper design tokens (Tailwind 4 `@theme`)
+
+See `reports/PHASE-1-FRONTEND-REPORT.md` for the full implementation report.

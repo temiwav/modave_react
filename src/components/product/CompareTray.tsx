@@ -11,7 +11,7 @@ import { formatNaira } from '@/lib/format'
  * The tray opens the /compare page when ≥2 products are selected.
  */
 export function CompareTray() {
-  const { compareIds, compareHas, toggleCompare, setCompareOpen } = useShopUi()
+  const { compareIds, toggleCompare, setCompareOpen } = useShopUi()
   const [products, setProducts] = useState<Product[]>([])
 
   useEffect(() => {
@@ -46,8 +46,6 @@ export function CompareTray() {
         ) : (
           <span className="pr-1 text-xs text-muted">Add one more</span>
         )}
-        {/* keep hook referenced when tray shortcuts unused */}
-        <span className="hidden">{compareHas('')}</span>
       </div>
     </div>
   )
