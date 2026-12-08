@@ -295,7 +295,7 @@ export function OrderConfirmationPage() {
                 <p>{order.shippingAddress.phone}</p>
               </address>
             ) : (
-              <p className="mt-3 text-sm text-muted">Store pickup — Modave Studio, Lagos.</p>
+              <p className="mt-3 text-sm text-muted">Store pickup — Modave, Lagos.</p>
             )}
             {order.deliveryMethod && (
               <p className="mt-3 text-xs text-muted">

@@ -5,15 +5,26 @@ import { usePageMeta } from '@/hooks/usePageMeta'
 import { validateEmailField, validatePassword } from '@/lib/validation'
 import { Field, TextInput } from '@/components/ui/forms'
 import { Spinner } from '@/components/ui/primitives'
-import { AuthShell, FormError } from './LoginPage'
+import { AuthShell, FormError, GoogleButton } from './LoginPage'
 
 export function RegisterPage() {
   usePageMeta({ title: 'Create account' })
-  const { signUp } = useAuth()
+  const { signUp, signInWithGoogle } = useAuth()
   const navigate = useNavigate()
   const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '' })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
+
+  const google = async () => {
+    setBusy(true)
+    const result = await signInWithGoogle()
+    setBusy(false)
+    if (result.ok) {
+      navigate('/account', { replace: true })
+      return
+    }
+    setErrors({ form: result.reason ?? 'Google sign-in failed.' })
+  }
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }))
@@ -60,6 +71,12 @@ export function RegisterPage() {
           Create account
         </button>
       </form>
+      <div className="my-5 flex items-center gap-3 text-xs text-faint">
+        <span className="h-px flex-1 bg-line" aria-hidden />
+        or
+        <span className="h-px flex-1 bg-line" aria-hidden />
+      </div>
+      <GoogleButton onClick={() => void google()} disabled={busy} />
       <p className="mt-4 text-center text-xs text-muted">
         By creating an account you agree to our{' '}
         <Link to="/terms" className="underline underline-offset-2">terms</Link> and{' '}

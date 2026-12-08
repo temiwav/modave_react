@@ -29,7 +29,7 @@ Deno.serve(async (req: Request) => {
     return json(req, { ok: false, reason: 'Too many requests.' }, 429)
   }
 
-  const cfg = alatpayConfig()
+  const cfg = await alatpayConfig(serviceClient())
   if (!alatpayServerConfigured(cfg)) {
     return json(req, { ok: false, reason: 'ALATPay is not configured.' }, 503)
   }

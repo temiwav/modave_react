@@ -22,6 +22,9 @@ dist-ssr
 
 # Stray asset dump — not part of the app, kept untracked
 product images/
+power station product images/
+power station product images.zip
+Power stations details.txt
 
 # Editor directories and files
 .vscode/*

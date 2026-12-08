@@ -30,7 +30,7 @@ export function ProductCard({ product, className }: { product: Product; classNam
             alt={product.name}
             loading="lazy"
             className={cx(
-              'aspect-[4/5] w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]',
+              'aspect-square w-full object-contain p-5 transition-transform duration-300 group-hover:scale-[1.03]',
               product.stockStatus === 'out_of_stock' && 'opacity-70',
             )}
           />
@@ -40,7 +40,7 @@ export function ProductCard({ product, className }: { product: Product; classNam
               alt=""
               aria-hidden
               loading="lazy"
-              className="absolute inset-0 aspect-[4/5] w-full object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+              className="absolute inset-0 aspect-square w-full object-contain p-5 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
             />
           )}
         </Link>

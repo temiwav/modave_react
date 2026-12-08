@@ -35,7 +35,7 @@ Deno.serve(async (req: Request) => {
     return json(req, { ok: false, reason: 'Too many requests.' }, 429)
   }
 
-  const cfg = bachsConfig()
+  const cfg = await bachsConfig(serviceClient())
   const rawBody = await req.text()
 
   if (!(await verifyBachsWebhookSignature(rawBody, req.headers, cfg.webhookSecrets))) {

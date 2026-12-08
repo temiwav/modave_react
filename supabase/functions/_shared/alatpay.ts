@@ -12,6 +12,9 @@
 // server-to-server via the Transaction Monitoring API
 // (GET /alatpaytransaction/api/v1/transactions/{transactionId}).
 
+import { providerSecret } from './supabase.ts'
+import { type SupabaseClient } from 'jsr:@supabase/supabase-js@2'
+
 const BASE = 'https://apibox.alatpay.ng'
 
 export interface AlatpayConfig {
@@ -23,12 +26,14 @@ export interface AlatpayConfig {
   businessId: string
 }
 
-export function alatpayConfig(): AlatpayConfig {
-  return {
-    secretKey: (Deno.env.get('ALATPAY_SECRET_KEY') ?? '').trim(),
-    publicKey: (Deno.env.get('ALATPAY_PUBLIC_KEY') ?? '').trim(),
-    businessId: (Deno.env.get('ALATPAY_BUSINESS_ID') ?? '').trim(),
-  }
+/** Resolves credentials from Supabase Vault first, function secrets second. */
+export async function alatpayConfig(sb: SupabaseClient): Promise<AlatpayConfig> {
+  const [secretKey, publicKey, businessId] = await Promise.all([
+    providerSecret(sb, 'alatpay', 'secret_key', 'ALATPAY_SECRET_KEY'),
+    providerSecret(sb, 'alatpay', 'public_key', 'ALATPAY_PUBLIC_KEY'),
+    providerSecret(sb, 'alatpay', 'business_id', 'ALATPAY_BUSINESS_ID'),
+  ])
+  return { secretKey, publicKey, businessId }
 }
 
 /** Server calls need the secret + business id; the popup also needs the public key. */

@@ -57,6 +57,7 @@ const AdminNotificationsPage = lazy(() => import('@/pages/admin/MarketingPages')
 const AdminAnalyticsPage = lazy(() => import('@/pages/admin/AnalyticsPage').then((m) => ({ default: m.AdminAnalyticsPage })))
 const AdminIntegrationsPage = lazy(() => import('@/pages/admin/IntegrationsPage').then((m) => ({ default: m.AdminIntegrationsPage })))
 const AdminSettingsPage = lazy(() => import('@/pages/admin/SettingsPage').then((m) => ({ default: m.AdminSettingsPage })))
+const AdminStaffPage = lazy(() => import('@/pages/admin/StaffPage').then((m) => ({ default: m.AdminStaffPage })))
 const AdminAuditLogPage = lazy(() => import('@/pages/admin/AuditLogPage').then((m) => ({ default: m.AdminAuditLogPage })))
 
 export default function App() {
@@ -85,6 +86,7 @@ export default function App() {
                     <Route path="notifications" element={<AdminNotificationsPage />} />
                     <Route path="analytics" element={<AdminAnalyticsPage />} />
                     <Route path="integrations" element={<AdminIntegrationsPage />} />
+                    <Route path="staff" element={<AdminStaffPage />} />
                     <Route path="settings" element={<AdminSettingsPage />} />
                     <Route path="audit-logs" element={<AdminAuditLogPage />} />
                   </Route>

@@ -26,15 +26,61 @@ export async function callerUser(req: Request): Promise<User | null> {
   return error ? null : data.user
 }
 
-/** True when the verified user has a staff/admin profile role. */
-export async function isStaffUser(user: User | null): Promise<boolean> {
-  if (!user) return false
+const STAFF_ROLES = new Set(['manager', 'content_manager', 'admin', 'super_admin'])
+const ADMIN_ROLES = new Set(['admin', 'super_admin'])
+
+/** The caller's database role — the only trusted authorization source. */
+export async function callerRole(user: User | null): Promise<string | null> {
+  if (!user) return null
   const { data } = await serviceClient()
     .from('profiles')
-    .select('role')
+    .select('role, status')
     .eq('id', user.id)
     .maybeSingle()
-  return data?.role === 'staff' || data?.role === 'admin'
+  return data?.status === 'active' ? (data?.role ?? null) : null
+}
+
+/** True when the verified user has any staff-tier profile role. */
+export async function isStaffUser(user: User | null): Promise<boolean> {
+  const role = await callerRole(user)
+  return role !== null && STAFF_ROLES.has(role)
+}
+
+/** True for admin/super_admin — payments, credentials and staff roles. */
+export async function isAdminUser(user: User | null): Promise<boolean> {
+  const role = await callerRole(user)
+  return role !== null && ADMIN_ROLES.has(role)
+}
+
+/**
+ * Read a provider credential. Order: Supabase Vault (managed via the
+ * admin Integrations UI) → Edge Function secret env fallback. Values are
+ * cached briefly per-isolate; secrets are never returned to clients.
+ */
+const secretCache = new Map<string, { value: string; at: number }>()
+
+export async function providerSecret(
+  sb: SupabaseClient,
+  provider: 'alatpay' | 'bachs',
+  key: string,
+  envFallback?: string,
+): Promise<string> {
+  const cacheKey = `${provider}:${key}`
+  const cached = secretCache.get(cacheKey)
+  if (cached && Date.now() - cached.at < 60_000) return cached.value
+  let value = ''
+  try {
+    const { data } = await sb.rpc('get_provider_secret', {
+      p_provider: provider,
+      p_key: key,
+    })
+    value = typeof data === 'string' ? data.trim() : ''
+  } catch {
+    value = ''
+  }
+  if (!value && envFallback) value = (Deno.env.get(envFallback) ?? '').trim()
+  secretCache.set(cacheKey, { value, at: Date.now() })
+  return value
 }
 
 // ---------- HTTP helpers ------------------------------------------------------

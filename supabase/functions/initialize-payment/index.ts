@@ -106,8 +106,8 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const alatpay = alatpayConfig()
-    const bachs = bachsConfig()
+    const alatpay = await alatpayConfig(sb)
+    const bachs = await bachsConfig(sb)
     if (provider === 'alatpay' && !alatpayServerConfigured(alatpay)) {
       return json(req, { ok: false, reason: 'ALATPay is not configured.' }, 503)
     }

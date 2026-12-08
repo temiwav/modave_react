@@ -6,9 +6,11 @@ import { coupons } from '@/data/admin'
 import { useAuth } from '@/context/AuthProvider'
 import { useCart } from '@/context/CartProvider'
 import { useToast } from '@/context/ToastProvider'
+import { useAsync } from '@/hooks/useAsync'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { calculateTotals } from '@/lib/cart'
 import { cx, formatNaira } from '@/lib/format'
+import { settingsService } from '@/services/settings'
 import {
   checkoutAddress,
   emptyCheckoutValues,
@@ -65,9 +67,32 @@ export function CheckoutPage() {
   const [couponInput, setCouponInput] = useState('')
   const [appliedCoupon, setAppliedCoupon] = useState<string>()
   /** Provider used to pay the COD commitment fee online. */
-  const [codFeeProvider, setCodFeeProvider] = useState<PaymentProviderId>('alatpay')
+  const [codFeeProvider, setCodFeeProvider] = useState<PaymentProviderId>()
   /** ALATPay channel: hosted popup or a generated virtual account. */
   const [alatpayChannel, setAlatpayChannel] = useState<AlatpayChannel>('popup')
+
+  /** Live store settings — payment toggles, COD rules and the commitment %. */
+  const { data: storeSettings } = useAsync('store-settings', () => settingsService.get())
+  const paymentsCfg = storeSettings?.payments ?? {
+    alatpayEnabled: true,
+    bachsEnabled: true,
+    codEnabled: true,
+    codAllowedStates: [] as string[],
+    codCommitmentPercent: 25,
+    preferredProvider: 'alatpay' as const,
+  }
+  const codPercent = paymentsCfg.codCommitmentPercent || 25
+  const norm = (s: string) => s.trim().toLowerCase()
+  const allowedStates = paymentsCfg.codAllowedStates.map(norm)
+  const enabledProviders = (['alatpay', 'bachs'] as const).filter(
+    (p) => (p === 'alatpay' ? paymentsCfg.alatpayEnabled : paymentsCfg.bachsEnabled),
+  )
+  const feeProvider: PaymentProviderId =
+    codFeeProvider && enabledProviders.includes(codFeeProvider)
+      ? codFeeProvider
+      : enabledProviders.includes(paymentsCfg.preferredProvider)
+        ? paymentsCfg.preferredProvider
+        : (enabledProviders[0] ?? 'alatpay')
 
   const set = (field: keyof CheckoutValues, value: string) => {
     setValues((v) => ({ ...v, [field]: value }))
@@ -115,7 +140,7 @@ export function CheckoutPage() {
       userId: session?.uid ?? 'guest',
       lines: cart.lines,
       customer: { name: values.name.trim(), email: values.email.trim(), phone: values.phone.trim() },
-      paymentMethod: values.paymentMethod,
+      paymentMethod,
       deliveryMethod: values.deliveryMethod,
       deliveryEstimate: deliveryMethods.find((m) => m.id === values.deliveryMethod)?.estimate,
       shippingAddress: values.deliveryMethod === 'pickup' ? undefined : checkoutAddress(values),
@@ -141,10 +166,10 @@ export function CheckoutPage() {
    */
   const startPayment = async (orderNumber: string) => {
     const provider: PaymentProviderId =
-      values.paymentMethod === 'cash-on-delivery'
-        ? codFeeProvider
-        : (values.paymentMethod as PaymentProviderId)
-    const purpose = values.paymentMethod === 'cash-on-delivery' ? 'commitment' : 'payment'
+      paymentMethod === 'cash-on-delivery'
+        ? feeProvider
+        : (paymentMethod as PaymentProviderId)
+    const purpose = paymentMethod === 'cash-on-delivery' ? 'commitment' : 'payment'
     const email = values.email.trim()
 
     const init = await initializePayment({
@@ -243,8 +268,29 @@ export function CheckoutPage() {
   }
 
   const isPickup = values.deliveryMethod === 'pickup'
-  const isCod = values.paymentMethod === 'cash-on-delivery'
-  const codFee = isCod ? Math.round(totals.total * 0.25) : 0
+
+  /** COD allowlist — empty list means COD is available nationwide. */
+  const codStateRestricted =
+    !isPickup &&
+    values.state.trim() !== '' &&
+    allowedStates.length > 0 &&
+    !allowedStates.includes(norm(values.state))
+  const codAvailable = paymentsCfg.codEnabled && !codStateRestricted
+  // If COD becomes ineligible while selected (state changed / settings
+  // loaded), the effective method falls back to the preferred provider.
+  const paymentMethod =
+    values.paymentMethod === 'cash-on-delivery' && !codAvailable
+      ? paymentsCfg.preferredProvider
+      : values.paymentMethod
+  const isCod = paymentMethod === 'cash-on-delivery'
+  const codFee = isCod ? Math.round((totals.total * codPercent) / 100) : 0
+  const codBalance = totals.total - codFee
+
+  const visiblePaymentMethods = paymentMethods.filter((m) => {
+    if (m.id === 'cash-on-delivery') return paymentsCfg.codEnabled
+    if (m.id === 'bachs') return paymentsCfg.bachsEnabled
+    return paymentsCfg.alatpayEnabled
+  })
 
   return (
     <div className="container-page py-8 sm:py-10">
@@ -294,7 +340,7 @@ export function CheckoutPage() {
               <div className="mt-4 flex gap-3 rounded-control border border-info/30 bg-info-soft p-4 text-sm text-info">
                 <MapPin className="mt-0.5 size-4 shrink-0" />
                 <div>
-                  <p className="font-medium">Pickup — Modave Studio, Lagos</p>
+                  <p className="font-medium">Pickup — Modave, Lagos</p>
                   <p className="mt-1 text-xs">Bring your order number and a valid ID. Ready ~6 hours after ordering.</p>
                 </div>
               </div>
@@ -330,27 +376,48 @@ export function CheckoutPage() {
           {/* 3 — Payment */}
           <SectionCard step={3} title="Payment" icon={<CreditCard className="size-4 text-accent" />}>
             <div className="flex flex-col gap-3" role="radiogroup" aria-label="Payment method">
-              {paymentMethods.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={values.paymentMethod === m.id}
-                  onClick={() => set('paymentMethod', m.id)}
-                  className={cx(
-                    'flex items-start gap-3 rounded-card border p-4 text-left transition-colors',
-                    values.paymentMethod === m.id ? 'border-ink bg-canvas' : 'border-line hover:border-line-strong',
-                  )}
-                >
-                  <span className={cx('mt-1 size-4 shrink-0 rounded-full border-4', values.paymentMethod === m.id ? 'border-accent' : 'border-line-strong')} />
-                  <span>
-                    <span className="block text-sm font-semibold">{m.label}</span>
-                    <span className="mt-0.5 block text-xs text-muted">{m.description}</span>
-                  </span>
-                </button>
-              ))}
+              {visiblePaymentMethods.map((m) => {
+                const codBlocked = m.id === 'cash-on-delivery' && codStateRestricted
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={paymentMethod === m.id}
+                    aria-disabled={codBlocked}
+                    onClick={() => {
+                      if (codBlocked) {
+                        toast(`Pay on delivery is not available for deliveries to ${values.state}.`, 'warning')
+                        return
+                      }
+                      set('paymentMethod', m.id)
+                    }}
+                    className={cx(
+                      'flex items-start gap-3 rounded-card border p-4 text-left transition-colors',
+                      codBlocked && 'opacity-50',
+                      paymentMethod === m.id ? 'border-ink bg-canvas' : 'border-line hover:border-line-strong',
+                    )}
+                  >
+                    <span className={cx('mt-1 size-4 shrink-0 rounded-full border-4', paymentMethod === m.id ? 'border-accent' : 'border-line-strong')} />
+                    <span>
+                      <span className="block text-sm font-semibold">{m.label}</span>
+                      <span className="mt-0.5 block text-xs text-muted">
+                        {codBlocked
+                          ? `Not available for deliveries to ${values.state}.`
+                          : m.description}
+                      </span>
+                    </span>
+                  </button>
+                )
+              })}
             </div>
-            {values.paymentMethod === 'alatpay' && (
+            {codStateRestricted && (
+              <p className="mt-3 flex gap-2 rounded-control border border-line bg-canvas p-3.5 text-xs text-muted">
+                <Info className="size-4 shrink-0" />
+                Pay on delivery isn't offered in {values.state} yet — please pay securely online with ALATPay or Bachs instead.
+              </p>
+            )}
+            {paymentMethod === 'alatpay' && (
               <div className="mt-4 flex flex-col gap-2" role="radiogroup" aria-label="ALATPay payment channel">
                 {(
                   [
@@ -380,37 +447,51 @@ export function CheckoutPage() {
             )}
             {isCod && (
               <div className="mt-4 flex flex-col gap-3">
-                <p className="flex gap-2 rounded-control border border-warning/30 bg-warning-soft p-3.5 text-xs text-warning">
-                  <Info className="size-4 shrink-0" />
-                  Pay-on-delivery needs a {formatNaira(codFee)} commitment fee (25%) paid online now; the balance is due when your order arrives.
-                </p>
+                <div className="rounded-control border border-accent/30 bg-accent-soft p-4 text-xs leading-relaxed text-ink">
+                  <p className="flex gap-2">
+                    <Info className="mt-0.5 size-4 shrink-0 text-accent" />
+                    To help ensure successful deliveries and reduce failed delivery attempts, we collect a small commitment payment before dispatch. The remaining balance is paid when your order arrives.
+                  </p>
+                  <dl className="mt-3 grid gap-1 pl-6">
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-muted">Commitment payment ({codPercent}%)</dt>
+                      <dd className="font-semibold">{formatNaira(codFee)}</dd>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-muted">Balance on delivery</dt>
+                      <dd className="font-semibold">{formatNaira(codBalance)}</dd>
+                    </div>
+                  </dl>
+                </div>
                 <div role="radiogroup" aria-label="Commitment fee payment provider" className="grid gap-2 sm:grid-cols-2">
                   {(
                     [
-                      { id: 'alatpay' as PaymentProviderId, label: 'Pay fee with ALATPay', note: 'Recommended' },
-                      { id: 'bachs' as PaymentProviderId, label: 'Pay fee with Bachs', note: 'Alternative' },
+                      { id: 'alatpay' as PaymentProviderId, label: 'Pay with ALATPay', note: paymentsCfg.preferredProvider === 'alatpay' ? 'Recommended' : 'Alternative' },
+                      { id: 'bachs' as PaymentProviderId, label: 'Pay with Bachs', note: paymentsCfg.preferredProvider === 'bachs' ? 'Recommended' : 'Alternative' },
                     ] as const
-                  ).map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={codFeeProvider === p.id}
-                      onClick={() => setCodFeeProvider(p.id)}
-                      className={cx(
-                        'rounded-control border px-4 py-3 text-left transition-colors',
-                        codFeeProvider === p.id ? 'border-ink bg-canvas' : 'border-line hover:border-line-strong',
-                      )}
-                    >
-                      <span className="block text-xs font-semibold">{p.label}</span>
-                      <span className="mt-0.5 block text-xs text-muted">{p.note}</span>
-                    </button>
-                  ))}
+                  )
+                    .filter((p) => enabledProviders.includes(p.id))
+                    .map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={feeProvider === p.id}
+                        onClick={() => setCodFeeProvider(p.id)}
+                        className={cx(
+                          'rounded-control border px-4 py-3 text-left transition-colors',
+                          feeProvider === p.id ? 'border-ink bg-canvas' : 'border-line hover:border-line-strong',
+                        )}
+                      >
+                        <span className="block text-xs font-semibold">{p.label}</span>
+                        <span className="mt-0.5 block text-xs text-muted">{p.note}</span>
+                      </button>
+                    ))}
                 </div>
               </div>
             )}
             <p className="mt-4 text-xs text-muted">
-              Payments are processed securely by {values.paymentMethod === 'bachs' ? 'Bachs' : 'ALATPay'} — card details never touch Modave.
+              Payments are processed securely by {paymentMethod === 'bachs' ? 'Bachs' : 'ALATPay'} — card details never touch Modave.
             </p>
           </SectionCard>
         </div>
@@ -462,9 +543,21 @@ export function CheckoutPage() {
           </div>
 
           <OrderSummaryCard totals={totals}>
+            {isCod && (
+              <dl className="mt-4 space-y-1.5 rounded-control bg-canvas p-3.5 text-xs">
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted">Due now — commitment payment ({codPercent}%)</dt>
+                  <dd className="font-semibold text-accent">{formatNaira(codFee)}</dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted">Balance on delivery</dt>
+                  <dd className="font-semibold">{formatNaira(codBalance)}</dd>
+                </div>
+              </dl>
+            )}
             <button type="button" className="btn btn-accent btn-block btn-lg mt-5" disabled={placing} onClick={placeOrder}>
               {placing ? <Spinner className="size-4 border-white/30 border-t-white" /> : null}
-              {placing ? 'Placing order…' : `Place order — ${formatNaira(totals.total)}`}
+              {placing ? 'Placing order…' : isCod ? `Place order — pay ${formatNaira(codFee)} now` : `Place order — ${formatNaira(totals.total)}`}
             </button>
             <p className="mt-3 text-center text-xs text-muted">
               By placing your order you agree to our{' '}

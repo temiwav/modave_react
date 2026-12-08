@@ -9,9 +9,7 @@ import {
 import { cx, formatNaira } from '@/lib/format'
 import { Drawer } from '@/components/ui/overlay'
 
-const PRICE_MAX = 150000
-const ALL_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '30', '32', '34', '36', '38', '46', '48', '50', '52']
-const ALL_COLORS = ['Black', 'White', 'Navy', 'Grey', 'Olive', 'Khaki', 'Stone', 'Camel', 'Champagne', 'Wine', 'Tan', 'Ivory']
+const PRICE_MAX = 400000
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -127,36 +125,6 @@ export function FilterPanel({
             onChange={(on) => set({ brands: toggleList(filters.brands, b.name, on) })}
           />
         ))}
-      </Section>
-
-      <Section title="Size">
-        <div className="flex flex-wrap gap-1.5">
-          {ALL_SIZES.map((s) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => set({ sizes: toggleList(filters.sizes, s, !filters.sizes.includes(s)) })}
-              className={cx('chip min-w-10', filters.sizes.includes(s) ? 'chip-active' : 'chip-outline')}
-            >
-              {s}
-            </button>
-          ))}
-        </div>
-      </Section>
-
-      <Section title="Colour">
-        <div className="flex flex-wrap gap-1.5">
-          {ALL_COLORS.map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => set({ colors: toggleList(filters.colors, c, !filters.colors.includes(c)) })}
-              className={cx('chip', filters.colors.includes(c) ? 'chip-active' : 'chip-outline')}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
       </Section>
 
       <Section title="Availability">

@@ -1,35 +1,55 @@
-import { useState } from 'react'
-import { storeSettings } from '@/data/admin'
+import { useEffect, useState } from 'react'
 import { nigerianStates } from '@/config/commerce'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { useToast } from '@/context/ToastProvider'
+import { cx } from '@/lib/format'
+import { settingsService } from '@/services/settings'
+import type { StoreSettings } from '@/types'
 import { AdminCard, AdminPageHeader } from '@/components/admin/admin-ui'
 import { Field, Select, TextInput, Toggle } from '@/components/ui/forms'
+import { PageLoader } from '@/components/ui/primitives'
 
-/** Store settings — mock UI mirroring the future settings/app document. */
+/** Store settings — backed by the store_settings singleton row. */
 export function AdminSettingsPage() {
   usePageMeta({ title: 'Settings', noIndex: true })
   const { toast } = useToast()
-  const [form, setForm] = useState({
-    storeName: storeSettings.storeName,
-    supportEmail: storeSettings.supportEmail,
-    supportPhone: storeSettings.supportPhone,
-    address: storeSettings.address ?? '',
-    taxRate: String(storeSettings.taxRate),
-    freeDeliveryThreshold: String(storeSettings.freeDeliveryThreshold ?? 50000),
-    defaultFee: String(storeSettings.deliveryFees.defaultFee),
-    otherStatesFee: String(storeSettings.deliveryFees.otherStatesFee),
-    pickupEnabled: storeSettings.pickup.enabled,
-    pickupName: storeSettings.pickup.locationName,
-    pickupAddress: storeSettings.pickup.address,
-    lagosFee: String(storeSettings.deliveryFees.byState['Lagos'] ?? 2500),
-    deliveryState: 'Lagos',
-  })
+  const [settings, setSettings] = useState<StoreSettings>()
+  const [saving, setSaving] = useState<string>()
+  const [feeState, setFeeState] = useState('Lagos')
+  const [feeValue, setFeeValue] = useState('')
 
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-    setForm((f) => ({ ...f, [k]: e.target.value }))
+  useEffect(() => {
+    void settingsService.get().then(setSettings)
+  }, [])
 
-  const save = (section: string) => toast(`${section} saved (mock — Phase 2 writes settings/app).`, 'success')
+  if (!settings) return <PageLoader label="Loading settings" />
+
+  const patch = (p: Partial<StoreSettings>) => setSettings((s) => (s ? { ...s, ...p } : s))
+  const patchPayments = (p: Partial<StoreSettings['payments']>) =>
+    patch({ payments: { ...settings.payments, ...p } })
+
+  const save = async (section: string, body: Partial<StoreSettings>) => {
+    setSaving(section)
+    const res = await settingsService.update(body)
+    setSaving(undefined)
+    if (res.ok) toast(`${section} saved.`, 'success')
+    else toast(`Could not save ${section.toLowerCase()}.`, 'error')
+  }
+
+  const num = (v: string) => Number(v) || 0
+  const allowed = settings.payments.codAllowedStates
+  const allAllowed = allowed.length === 0
+
+  const toggleCodState = (state: string, on: boolean) => {
+    // Toggling a state while the list is empty means "restrict everywhere else" —
+    // seed the list with all states before removing one.
+    const base = allAllowed ? [...nigerianStates] : allowed
+    patchPayments({
+      codAllowedStates: on
+        ? [...new Set([...base, state])]
+        : base.filter((s) => s !== state),
+    })
+  }
 
   return (
     <>
@@ -38,12 +58,24 @@ export function AdminSettingsPage() {
       <div className="grid items-start gap-6 xl:grid-cols-2">
         <AdminCard title="Store information">
           <div className="grid gap-4">
-            <Field label="Store name"><TextInput value={form.storeName} onChange={set('storeName')} /></Field>
-            <Field label="Support email"><TextInput type="email" value={form.supportEmail} onChange={set('supportEmail')} /></Field>
-            <Field label="Support phone"><TextInput value={form.supportPhone} onChange={set('supportPhone')} /></Field>
-            <Field label="Address"><TextInput value={form.address} onChange={set('address')} /></Field>
+            <Field label="Store name"><TextInput value={settings.storeName} onChange={(e) => patch({ storeName: e.target.value })} /></Field>
+            <Field label="Support email"><TextInput type="email" value={settings.supportEmail} onChange={(e) => patch({ supportEmail: e.target.value })} /></Field>
+            <Field label="Support phone"><TextInput value={settings.supportPhone} onChange={(e) => patch({ supportPhone: e.target.value })} /></Field>
+            <Field label="Address"><TextInput value={settings.address ?? ''} onChange={(e) => patch({ address: e.target.value })} /></Field>
             <div>
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => save('Store information')}>Save</button>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={saving === 'Store information'}
+                onClick={() => void save('Store information', {
+                  storeName: settings.storeName,
+                  supportEmail: settings.supportEmail,
+                  supportPhone: settings.supportPhone,
+                  address: settings.address,
+                })}
+              >
+                {saving === 'Store information' ? 'Saving…' : 'Save'}
+              </button>
             </div>
           </div>
         </AdminCard>
@@ -51,53 +83,183 @@ export function AdminSettingsPage() {
         <AdminCard title="Tax & pricing">
           <div className="grid gap-4">
             <Field label="Currency" hint="Whole-Naira store — no subunits"><TextInput value="NGN (₦)" disabled /></Field>
-            <Field label="Tax rate (%)"><TextInput type="number" min={0} max={100} value={form.taxRate} onChange={set('taxRate')} /></Field>
-            <Field label="Free delivery threshold (₦)"><TextInput type="number" min={0} value={form.freeDeliveryThreshold} onChange={set('freeDeliveryThreshold')} /></Field>
+            <Field label="Tax rate (0–1)"><TextInput type="number" min={0} max={1} step={0.01} value={settings.taxRate} onChange={(e) => patch({ taxRate: num(e.target.value) })} /></Field>
+            <Field label="Free delivery threshold (₦)"><TextInput type="number" min={0} value={settings.freeDeliveryThreshold ?? 0} onChange={(e) => patch({ freeDeliveryThreshold: num(e.target.value) })} /></Field>
             <div>
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => save('Tax & pricing')}>Save</button>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={saving === 'Tax & pricing'}
+                onClick={() => void save('Tax & pricing', { taxRate: settings.taxRate, freeDeliveryThreshold: settings.freeDeliveryThreshold })}
+              >
+                {saving === 'Tax & pricing' ? 'Saving…' : 'Save'}
+              </button>
             </div>
           </div>
         </AdminCard>
 
         <AdminCard title="Delivery fees">
           <div className="grid gap-4">
-            <Field label="Default fee (₦)"><TextInput type="number" min={0} value={form.defaultFee} onChange={set('defaultFee')} /></Field>
-            <Field label="Other states fee (₦)"><TextInput type="number" min={0} value={form.otherStatesFee} onChange={set('otherStatesFee')} /></Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="State">
-                <Select value={form.deliveryState} onChange={set('deliveryState')}>
-                  {nigerianStates.map((s) => <option key={s} value={s}>{s}</option>)}
-                </Select>
-              </Field>
-              <Field label="Fee (₦)">
-                <TextInput type="number" min={0} value={form.lagosFee} onChange={set('lagosFee')} />
-              </Field>
+              <Field label="Default fee (₦)"><TextInput type="number" min={0} value={settings.deliveryFees.defaultFee} onChange={(e) => patch({ deliveryFees: { ...settings.deliveryFees, defaultFee: num(e.target.value) } })} /></Field>
+              <Field label="Other states fee (₦)"><TextInput type="number" min={0} value={settings.deliveryFees.otherStatesFee} onChange={(e) => patch({ deliveryFees: { ...settings.deliveryFees, otherStatesFee: num(e.target.value) } })} /></Field>
             </div>
             <div>
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => save('Delivery fees')}>Save</button>
+              <p className="text-xs font-semibold tracking-[0.08em] text-muted uppercase">Per-state fees</p>
+              <div className="mt-2 max-h-44 space-y-1 overflow-y-auto rounded-control border border-line p-2">
+                {Object.entries(settings.deliveryFees.byState).map(([state, fee]) => (
+                  <div key={state} className="flex items-center justify-between gap-2 text-sm">
+                    <span>{state}</span>
+                    <span className="flex items-center gap-2">
+                      <span className="text-muted">₦{fee.toLocaleString()}</span>
+                      <button
+                        type="button"
+                        className="text-xs text-danger hover:underline"
+                        onClick={() => {
+                          const byState = { ...settings.deliveryFees.byState }
+                          delete byState[state]
+                          patch({ deliveryFees: { ...settings.deliveryFees, byState } })
+                        }}
+                      >
+                        Remove
+                      </button>
+                    </span>
+                  </div>
+                ))}
+                {Object.keys(settings.deliveryFees.byState).length === 0 && (
+                  <p className="py-2 text-xs text-muted">No per-state overrides — other-states fee applies everywhere.</p>
+                )}
+              </div>
+              <div className="mt-2 grid grid-cols-[1fr_120px_auto] items-end gap-2">
+                <Field label="State">
+                  <Select value={feeState} onChange={(e) => setFeeState(e.target.value)}>
+                    {nigerianStates.map((s) => <option key={s} value={s}>{s}</option>)}
+                  </Select>
+                </Field>
+                <Field label="Fee (₦)">
+                  <TextInput type="number" min={0} value={feeValue} onChange={(e) => setFeeValue(e.target.value)} placeholder="3500" />
+                </Field>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm h-11"
+                  onClick={() => {
+                    if (!feeValue) return
+                    patch({
+                      deliveryFees: {
+                        ...settings.deliveryFees,
+                        byState: { ...settings.deliveryFees.byState, [feeState]: num(feeValue) },
+                      },
+                    })
+                    setFeeValue('')
+                  }}
+                >
+                  Set
+                </button>
+              </div>
+            </div>
+            <div>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={saving === 'Delivery fees'}
+                onClick={() => void save('Delivery fees', { deliveryFees: settings.deliveryFees })}
+              >
+                {saving === 'Delivery fees' ? 'Saving…' : 'Save'}
+              </button>
             </div>
           </div>
         </AdminCard>
 
         <AdminCard title="Store pickup">
           <div className="grid gap-4">
-            <Toggle checked={form.pickupEnabled} onChange={(v) => setForm((f) => ({ ...f, pickupEnabled: v }))} label="Enable pickup" description="Customers can collect orders in store for free." />
-            <Field label="Location name"><TextInput value={form.pickupName} onChange={set('pickupName')} disabled={!form.pickupEnabled} /></Field>
-            <Field label="Pickup address"><TextInput value={form.pickupAddress} onChange={set('pickupAddress')} disabled={!form.pickupEnabled} /></Field>
+            <Toggle checked={settings.pickup.enabled} onChange={(v) => patch({ pickup: { ...settings.pickup, enabled: v } })} label="Enable pickup" description="Customers can collect orders in store for free." />
+            <Field label="Location name"><TextInput value={settings.pickup.locationName} onChange={(e) => patch({ pickup: { ...settings.pickup, locationName: e.target.value } })} disabled={!settings.pickup.enabled} /></Field>
+            <Field label="Pickup address"><TextInput value={settings.pickup.address} onChange={(e) => patch({ pickup: { ...settings.pickup, address: e.target.value } })} disabled={!settings.pickup.enabled} /></Field>
             <div>
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => save('Pickup settings')}>Save</button>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={saving === 'Pickup settings'}
+                onClick={() => void save('Pickup settings', { pickup: settings.pickup })}
+              >
+                {saving === 'Pickup settings' ? 'Saving…' : 'Save'}
+              </button>
             </div>
           </div>
         </AdminCard>
 
-        <AdminCard title="Payment preferences" className="xl:col-span-2">
+        <AdminCard title="Payments & pay on delivery" className="xl:col-span-2">
           <div className="grid gap-5 sm:grid-cols-2">
-            <Toggle checked label="Paystack" description="Primary online payment provider." onChange={() => save('Payment preferences')} />
-            <Toggle checked label="Bank transfer" description="Manual transfer — order ships when funds clear." onChange={() => save('Payment preferences')} />
-            <Toggle checked label="Pay on delivery" description="COD in eligible states with a commitment fee." onChange={() => save('Payment preferences')} />
-            <Field label="COD commitment fee (%)">
-              <TextInput type="number" defaultValue={storeSettings.payments.codCommitmentPercent} min={0} max={100} />
+            <Toggle
+              checked={settings.payments.alatpayEnabled}
+              onChange={(v) => patchPayments({ alatpayEnabled: v })}
+              label="ALATPay"
+              description="Primary online payment provider."
+            />
+            <Toggle
+              checked={settings.payments.bachsEnabled}
+              onChange={(v) => patchPayments({ bachsEnabled: v })}
+              label="Bachs"
+              description="Backup online payment provider."
+            />
+            <Field label="Preferred provider">
+              <Select
+                value={settings.payments.preferredProvider}
+                onChange={(e) => patchPayments({ preferredProvider: e.target.value === 'bachs' ? 'bachs' : 'alatpay' })}
+              >
+                <option value="alatpay">ALATPay (primary)</option>
+                <option value="bachs">Bachs</option>
+              </Select>
             </Field>
+            <Toggle
+              checked={settings.payments.codEnabled}
+              onChange={(v) => patchPayments({ codEnabled: v })}
+              label="Pay on delivery"
+              description="COD in eligible states — commitment fee paid online first."
+            />
+            <Field label="COD commitment fee (%)" hint="Default 25% — applied to the COD order total">
+              <TextInput
+                type="number"
+                min={0}
+                max={100}
+                value={settings.payments.codCommitmentPercent}
+                onChange={(e) => patchPayments({ codCommitmentPercent: Math.min(100, Math.max(0, num(e.target.value))) })}
+              />
+            </Field>
+            <div className="sm:col-span-2">
+              <p className="text-xs font-semibold tracking-[0.08em] text-muted uppercase">
+                States where pay on delivery is available
+              </p>
+              <p className="mt-1 text-xs text-muted">
+                Untick a state to restrict COD there. Leave every state ticked to allow COD nationwide.
+              </p>
+              <div className="mt-3 grid max-h-56 grid-cols-2 gap-x-4 gap-y-1 overflow-y-auto rounded-card border border-line p-4 sm:grid-cols-4">
+                {nigerianStates.map((s) => {
+                  const on = allAllowed || allowed.includes(s)
+                  return (
+                    <label key={s} className="flex cursor-pointer items-center gap-2 py-1 text-sm">
+                      <input
+                        type="checkbox"
+                        className={cx('checkbox')}
+                        checked={on}
+                        onChange={(e) => toggleCodState(s, e.target.checked)}
+                      />
+                      <span className={on ? 'text-ink' : 'text-muted line-through'}>{s}</span>
+                    </label>
+                  )
+                })}
+              </div>
+            </div>
+            <div className="sm:col-span-2">
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={saving === 'Payments'}
+                onClick={() => void save('Payments', { payments: settings.payments })}
+              >
+                {saving === 'Payments' ? 'Saving…' : 'Save'}
+              </button>
+            </div>
           </div>
         </AdminCard>
       </div>

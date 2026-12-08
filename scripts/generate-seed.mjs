@@ -80,14 +80,15 @@ for (const p of products) {
   lines.push(`
 insert into public.products
   (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
+   stock, stock_status, colors, sizes, rating, review_count, tags, sku, specifications, featured, thumbnail_url, active, created_at)
 select ${q(p.slug)}, ${q(p.name)}, ${q(p.description)}, ${arr(p.details)},
   (select id from public.brands where slug = ${q(p.brandId)}),
   (select id from public.categories where slug = ${q(p.categoryId)}),
   ${p.price}, ${num(p.originalPrice)}, ${p.stock}, ${q(p.stockStatus)},
-  ${arr(p.colors)}, ${arr(p.sizes)}, ${num(p.rating)}, ${num(p.reviewCount) ?? 0},
-  ${arr(p.tags)}, ${q(p.sku)}, ${q(p.thumbnail ?? p.images?.[0])}, ${bool(p.active !== false)},
-  ${ts(p.createdAt)}
+  ${arr(p.colors)}, ${arr(p.sizes)}, ${num(p.rating)}, coalesce(${num(p.reviewCount)}, 0),
+  ${arr(p.tags)}, ${q(p.sku)}, coalesce(${p.specifications ? j(p.specifications) : 'null'}, '{}'::jsonb),
+  ${bool(p.featured)}, ${q(p.thumbnail ?? p.images?.[0])}, ${bool(p.active !== false)},
+  coalesce(${ts(p.createdAt)}, now())
 on conflict (slug) do nothing;`)
 
   for (const [i, url] of (p.images ?? []).entries()) {

@@ -1,16 +1,17 @@
 import type { Brand } from '@/types'
 
-/** Brand partners — logo assets reused from the original project. */
+/** Brands carried by the power-station catalogue (wordmarks only — no logo assets). */
 export const brands: Brand[] = [
-  { id: 'anvouge', name: 'Anvouge', logo: '/images/brand/anvouge.png', active: true },
-  { id: 'carolin', name: 'Carolin', logo: '/images/brand/carolin.png', active: true },
-  { id: 'cheryl', name: 'Cheryl', logo: '/images/brand/cheryl.png', active: true },
-  { id: 'ecomife', name: 'Ecomife', logo: '/images/brand/ecomife.png', active: true },
-  { id: 'panadoxn', name: 'Panadoxn', logo: '/images/brand/panadoxn.png', active: true },
-  { id: 'pennyw', name: 'Pennyw', logo: '/images/brand/pennyw.png', active: true },
-  { id: 'shangxi', name: 'Shangxi', logo: '/images/brand/shangxi.png', active: true },
-  { id: 'sopify', name: 'Sopify', logo: '/images/brand/sopify.png', active: true },
-  { id: 'vanfaba', name: 'Vanfaba', logo: '/images/brand/vanfaba.png', active: true },
+  { id: 'yoobao', name: 'Yoobao', active: true },
+  { id: 'sbaoh', name: 'SBAOH', active: true },
+  { id: 'itel', name: 'itel Energy', active: true },
+  { id: 'colasolar', name: 'Colasolar', active: true },
+  { id: 'ecoflow', name: 'EcoFlow', active: true },
+  { id: 'hithium', name: 'HiTHIUM', active: true },
+  { id: 'oraimo', name: 'oraimo', active: true },
+  { id: 'vanpa', name: 'VANPA', active: true },
+  { id: 'duravolt', name: 'Duravolt', active: true },
+  { id: 'ratel', name: 'Ratel', active: true },
 ]
 
 export const brandById = (id: string) => brands.find((b) => b.id === id)

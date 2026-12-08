@@ -99,7 +99,7 @@ Deno.serve(async (req: Request) => {
 
     // ---- re-verify with the provider's server API ---------------------------
     if (payment.provider === 'alatpay') {
-      const cfg = alatpayConfig()
+      const cfg = await alatpayConfig(sb)
       if (!alatpayServerConfigured(cfg)) {
         return json(req, { ok: false, reason: 'ALATPay is not configured.' }, 503)
       }
@@ -153,7 +153,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (payment.provider === 'bachs') {
-      const cfg = bachsConfig()
+      const cfg = await bachsConfig(sb)
       if (!bachsConfigured(cfg)) return json(req, { ok: false, reason: 'Bachs is not configured.' }, 503)
       if (!payment.checkout_id) return done('pending')
       const session = await getBachsCheckoutSession(cfg, payment.checkout_id)

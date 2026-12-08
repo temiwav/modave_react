@@ -109,7 +109,7 @@ export function TrackOrderPage() {
                     Delivering to {[result.shippingAddress.city, result.shippingAddress.state].filter(Boolean).join(', ')}
                   </p>
                 ) : (
-                  <p className="mt-2 text-muted">Store pickup — Modave Studio, Lagos.</p>
+                  <p className="mt-2 text-muted">Store pickup — Modave, Lagos.</p>
                 )}
                 {result.deliveryMethod && (
                   <p className="mt-2 text-xs text-muted">

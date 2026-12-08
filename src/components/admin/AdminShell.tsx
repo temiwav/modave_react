@@ -12,6 +12,7 @@ import {
   ScrollText,
   Search,
   Settings,
+  ShieldCheck,
   ShoppingBag,
   Store,
   Tags,
@@ -21,21 +22,33 @@ import {
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { adminNav } from '@/config/navigation'
+import { adminNav, isStaffRole } from '@/config/navigation'
 import { useAuth } from '@/context/AuthProvider'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { cx } from '@/lib/format'
+import type { StaffRole } from '@/types'
 import { Spinner } from '@/components/ui/primitives'
 
 const ICONS: Record<string, typeof Package> = {
   LayoutDashboard, Package, FolderTree, Tags, ShoppingBag, Users, TicketPercent,
-  Image, Megaphone, Bell, ChartLine, CreditCard, Settings, ScrollText,
+  Image, Megaphone, Bell, ChartLine, CreditCard, Settings, ScrollText, ShieldCheck,
 }
 
-function NavItems({ onNavigate }: { onNavigate?: () => void }) {
+const ROLE_LABELS: Record<string, string> = {
+  customer: 'Customer',
+  manager: 'Manager',
+  content_manager: 'Content manager',
+  admin: 'Admin',
+  super_admin: 'Super admin',
+}
+
+function NavItems({ onNavigate, role }: { onNavigate?: () => void; role?: StaffRole | string }) {
+  const visible = adminNav.filter(
+    (item) => !item.roles || (role != null && (item.roles as readonly string[]).includes(role)),
+  )
   return (
     <ul className="flex flex-col gap-0.5">
-      {adminNav.map((item) => {
+      {visible.map((item) => {
         const Icon = ICONS[item.icon] ?? Package
         return (
           <li key={item.href}>
@@ -60,7 +73,7 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
   )
 }
 
-function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+function SidebarContent({ onNavigate, role }: { onNavigate?: () => void; role?: StaffRole | string }) {
   const navigate = useNavigate()
   return (
     <div className="flex h-full flex-col">
@@ -69,7 +82,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <span className="badge bg-white/10 text-white/80">Admin</span>
       </div>
       <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Admin">
-        <NavItems onNavigate={onNavigate} />
+        <NavItems onNavigate={onNavigate} role={role} />
       </nav>
       <div className="border-t border-white/10 p-3">
         <Link
@@ -92,12 +105,23 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
 export function AdminShell() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const { session, signOut } = useAuth()
+  const navigate = useNavigate()
+  const name = session?.customer.name ?? 'Staff'
+  const role = session?.customer.role
+  const initials = name
+    .split(' ')
+    .map((p) => p[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase() || 'S'
 
   return (
     <div className="flex min-h-screen bg-canvas">
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 bg-ink lg:block">
-        <SidebarContent />
+        <SidebarContent role={role} />
       </aside>
 
       {/* Mobile sidebar drawer */}
@@ -108,7 +132,7 @@ export function AdminShell() {
             <button type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)} className="absolute top-4 right-4 z-10 text-white/60 hover:text-white">
               <X className="size-5" />
             </button>
-            <SidebarContent onNavigate={() => setMenuOpen(false)} />
+            <SidebarContent onNavigate={() => setMenuOpen(false)} role={role} />
           </div>
         </div>
       )}
@@ -136,12 +160,20 @@ export function AdminShell() {
               <span className="absolute top-2 right-2 size-2 rounded-full bg-accent" />
             </button>
             <div className="ml-1 flex items-center gap-2.5 rounded-control border border-line py-1.5 pr-3.5 pl-1.5">
-              <span className="flex size-8 items-center justify-center rounded-full bg-ink font-display text-xs font-bold text-white">AU</span>
+              <span className="flex size-8 items-center justify-center rounded-full bg-ink font-display text-xs font-bold text-white">{initials}</span>
               <div className="hidden sm:block">
-                <p className="text-xs font-semibold leading-tight">Admin User</p>
-                <p className="text-[10px] text-muted">Super admin</p>
+                <p className="text-xs font-semibold leading-tight">{name}</p>
+                <p className="text-[10px] text-muted">{role ? (ROLE_LABELS[role] ?? role) : 'Staff'}</p>
               </div>
             </div>
+            <button
+              type="button"
+              aria-label="Sign out"
+              className="flex size-10 items-center justify-center rounded-control text-ink hover:bg-canvas-deep"
+              onClick={() => void signOut().then(() => navigate('/admin/login'))}
+            >
+              <LogOut className="size-5" />
+            </button>
           </div>
         </header>
 
@@ -171,7 +203,7 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
     )
   }
   const role = session?.customer.role
-  if (!session || (role !== 'staff' && role !== 'admin')) {
+  if (!session || !isStaffRole(role)) {
     return <Navigate to="/admin/login" replace />
   }
   return <>{children}</>

@@ -17,6 +17,7 @@ export interface AuthContextValue {
   /** False until the initial Supabase session restore completes. */
   isReady: boolean
   signIn: (email: string, password: string) => Promise<{ ok: boolean; reason?: string }>
+  signInWithGoogle: () => Promise<{ ok: boolean; reason?: string }>
   signUp: (name: string, email: string, password: string) => Promise<{ ok: boolean; reason?: string }>
   signOut: () => Promise<void>
   requestPasswordReset: (email: string) => Promise<{ ok: boolean; reason?: string }>
@@ -68,6 +69,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { ok: result.ok, reason: result.reason }
   }, [])
 
+  const signInWithGoogle = useCallback(async () => {
+    const result = await authService.signInWithGoogle()
+    if (result.ok && result.session) setSession(result.session)
+    return { ok: result.ok, reason: result.reason }
+  }, [])
+
   const signUp = useCallback(async (name: string, email: string, password: string) => {
     const result = await authService.signUp(name, email, password)
     if (result.ok && result.session) setSession(result.session)
@@ -96,12 +103,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isSignedIn: session != null,
       isReady,
       signIn,
+      signInWithGoogle,
       signUp,
       signOut,
       requestPasswordReset,
       updateProfile,
     }),
-    [session, isReady, signIn, signUp, signOut, requestPasswordReset, updateProfile],
+    [session, isReady, signIn, signInWithGoogle, signUp, signOut, requestPasswordReset, updateProfile],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

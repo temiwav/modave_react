@@ -55,28 +55,28 @@
 }
 
 /* --------------------------------------------------------------------------
-   Modave design tokens — "Ink & Paper" (ported from css/design-system.css)
+   Modave design tokens — clean tech-store identity (power stations)
    -------------------------------------------------------------------------- */
 @theme {
   --font-display: 'Kumbh Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
   --font-body: 'Instrument Sans', 'Kumbh Sans', ui-sans-serif, system-ui, sans-serif;
 
-  /* Core palette */
-  --color-ink: #171412;
-  --color-ink-soft: #3d3833;
-  --color-muted: #6f6760;
-  --color-faint: #9a918a;
+  /* Core palette — cool tech grays over white (FlexaGear reference) */
+  --color-ink: #111726;
+  --color-ink-soft: #2b3445;
+  --color-muted: #5b6474;
+  --color-faint: #98a1b0;
   --color-paper: #ffffff;
-  --color-canvas: #f7f4f0;
-  --color-canvas-deep: #efeae3;
-  --color-line: #e8e1d9;
-  --color-line-strong: #d8cfc4;
+  --color-canvas: #f4f6f8;
+  --color-canvas-deep: #e9edf2;
+  --color-line: #e4e8ee;
+  --color-line-strong: #ccd3dd;
 
-  /* Accent — refined brick red */
-  --color-accent: #c2402b;
-  --color-accent-strong: #a33220;
-  --color-accent-soft: #fbede9;
-  --color-accent-press: #8c2a1b;
+  /* Accent — electric blue */
+  --color-accent: #2463eb;
+  --color-accent-strong: #1d4fd7;
+  --color-accent-soft: #e9f0fe;
+  --color-accent-press: #1740b8;
 
   /* Semantic */
   --color-success: #2f7d46;

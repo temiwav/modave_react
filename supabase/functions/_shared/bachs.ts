@@ -8,6 +8,9 @@
 // The checkout SESSION is the source of truth — never the webhook payload
 // or the success redirect.
 
+import { providerSecret } from './supabase.ts'
+import { type SupabaseClient } from 'jsr:@supabase/supabase-js@2'
+
 export type BachsEnv = 'sandbox' | 'live'
 
 const BACH_BASES: Record<BachsEnv, string> = {
@@ -25,14 +28,20 @@ function clean(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
 }
 
-export function bachsConfig(): BachsConfig {
-  const env: BachsEnv = clean(Deno.env.get('BACHS_ENV')) === 'live' ? 'live' : 'sandbox'
+/** Resolves credentials from Supabase Vault first, function secrets second. */
+export async function bachsConfig(sb: SupabaseClient): Promise<BachsConfig> {
+  const envRaw =
+    (await providerSecret(sb, 'bachs', 'environment')) ||
+    clean(Deno.env.get('BACHS_ENV'))
+  const env: BachsEnv = envRaw === 'live' ? 'live' : 'sandbox'
   const apiKey =
-    clean(Deno.env.get(`BACHS_${env.toUpperCase()}_API_KEY`)) ||
-    clean(Deno.env.get('BACHS_API_KEY'))
+    (await providerSecret(sb, 'bachs', `${env}_api_key`)) ||
+    (await providerSecret(sb, 'bachs', 'api_key', 'BACHS_API_KEY')) ||
+    clean(Deno.env.get(`BACHS_${env.toUpperCase()}_API_KEY`))
   const webhookSecrets = [
+    await providerSecret(sb, 'bachs', `${env}_webhook_secret`),
+    await providerSecret(sb, 'bachs', 'webhook_secret', 'BACHS_WEBHOOK_SECRET'),
     clean(Deno.env.get(`BACHS_${env.toUpperCase()}_WEBHOOK_SECRET`)),
-    clean(Deno.env.get('BACHS_WEBHOOK_SECRET')),
   ].filter(Boolean)
   return { env, apiKey, webhookSecrets }
 }

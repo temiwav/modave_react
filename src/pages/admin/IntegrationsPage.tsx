@@ -1,15 +1,146 @@
-import { Copy, RefreshCw, ShieldCheck, ShieldX } from 'lucide-react'
+import { Copy, KeyRound, RefreshCw, ShieldCheck, ShieldX, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { useAsync } from '@/hooks/useAsync'
 import { useToast } from '@/context/ToastProvider'
 import { isSupabaseConfigured } from '@/lib/supabase'
+import { credentialService } from '@/services/admin'
 import { settingsService } from '@/services/settings'
+import type { ProviderSecretInfo } from '@/services/supabase/admin.service'
 import { AdminPageHeader } from '@/components/admin/admin-ui'
 import { Field, TextInput, Toggle } from '@/components/ui/forms'
 import { Spinner } from '@/components/ui/primitives'
 
 const FUNCTIONS_BASE = `${import.meta.env.VITE_SUPABASE_URL ?? ''}/functions/v1`
+
+/** Credential keys each provider accepts — stored in Supabase Vault. */
+const PROVIDER_KEYS: Record<'alatpay' | 'bachs', Array<{ key: string; label: string; secret: boolean }>> = {
+  alatpay: [
+    { key: 'secret_key', label: 'Secret key', secret: true },
+    { key: 'public_key', label: 'Public key', secret: false },
+    { key: 'business_id', label: 'Business ID', secret: false },
+  ],
+  bachs: [
+    { key: 'environment', label: "Environment ('sandbox' or 'live')", secret: false },
+    { key: 'api_key', label: 'API key (current environment)', secret: true },
+    { key: 'sandbox_api_key', label: 'Sandbox API key', secret: true },
+    { key: 'live_api_key', label: 'Live API key', secret: true },
+    { key: 'webhook_secret', label: 'Webhook signing secret', secret: true },
+    { key: 'sandbox_webhook_secret', label: 'Sandbox webhook secret', secret: true },
+    { key: 'live_webhook_secret', label: 'Live webhook secret', secret: true },
+  ],
+}
+
+/** Vault-backed provider credential editor — only masked values ever render. */
+function CredentialManager({ provider }: { provider: 'alatpay' | 'bachs' }) {
+  const { toast } = useToast()
+  const [secrets, setSecrets] = useState<Record<string, ProviderSecretInfo>>({})
+  const [values, setValues] = useState<Record<string, string>>({})
+  const [loaded, setLoaded] = useState(false)
+  const [busy, setBusy] = useState<string>()
+
+  const reload = useCallback(async () => {
+    const res = await credentialService.list()
+    if (res.ok) {
+      const map: Record<string, ProviderSecretInfo> = {}
+      for (const s of res.secrets[provider] ?? []) map[s.key] = s
+      setSecrets(map)
+    }
+    setLoaded(true)
+  }, [provider])
+
+  useEffect(() => {
+    void reload()
+  }, [reload])
+
+  const save = async (key: string) => {
+    const value = (values[key] ?? '').trim()
+    if (!value) {
+      toast('Enter a value first.', 'error')
+      return
+    }
+    setBusy(key)
+    const res = await credentialService.set(provider, key, value)
+    setBusy(undefined)
+    if (res.ok) {
+      toast(`${key} saved — stored encrypted in Supabase Vault.`, 'success')
+      setValues((v) => ({ ...v, [key]: '' }))
+      void reload()
+    } else {
+      toast(res.reason ?? 'Could not save the credential.', 'error')
+    }
+  }
+
+  const remove = async (key: string) => {
+    setBusy(key)
+    const res = await credentialService.remove(provider, key)
+    setBusy(undefined)
+    if (res.ok) {
+      toast(`${key} removed.`, 'success')
+      void reload()
+    } else {
+      toast(res.reason ?? 'Could not remove the credential.', 'error')
+    }
+  }
+
+  if (!loaded) return <Spinner className="size-5" />
+
+  return (
+    <div className="mt-5 space-y-3 border-t border-line pt-4">
+      <p className="flex items-center gap-1.5 text-xs font-semibold tracking-[0.08em] text-muted uppercase">
+        <KeyRound className="size-3.5" /> Credentials (Supabase Vault)
+      </p>
+      {PROVIDER_KEYS[provider].map(({ key, label, secret }) => {
+        const existing = secrets[key]
+        return (
+          <div key={key} className="rounded-control border border-line p-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-medium">{label}</p>
+              {existing ? (
+                <span className="inline-flex items-center gap-2 text-xs">
+                  <span className="font-mono text-muted">{existing.masked}</span>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${key}`}
+                    className="text-faint hover:text-danger"
+                    disabled={busy === key}
+                    onClick={() => void remove(key)}
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </span>
+              ) : (
+                <span className="text-xs text-faint">Not set</span>
+              )}
+            </div>
+            <div className="mt-2 flex gap-2">
+              <TextInput
+                type={secret ? 'password' : 'text'}
+                value={values[key] ?? ''}
+                onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.value }))}
+                placeholder={existing ? 'Replace value…' : 'Enter value…'}
+                autoComplete="off"
+                className="h-9 text-xs"
+              />
+              <button
+                type="button"
+                className="btn btn-outline btn-sm shrink-0"
+                disabled={busy === key}
+                onClick={() => void save(key)}
+              >
+                {busy === key ? 'Saving…' : existing ? 'Replace' : 'Save'}
+              </button>
+            </div>
+          </div>
+        )
+      })}
+      <p className="text-xs text-muted">
+        Saved credentials are encrypted in Supabase Vault and readable only by trusted Edge
+        Functions — the full value is never returned to the browser.
+      </p>
+    </div>
+  )
+}
 
 interface ProviderHealth {
   enabled?: boolean
@@ -97,7 +228,7 @@ export function AdminIntegrationsPage() {
       role: 'Primary provider',
       description: 'Hosted checkout popup and bank-transfer virtual accounts — Wema Bank.',
       webhookUrl: `${FUNCTIONS_BASE}/alatpay-webhook`,
-      secrets: ['ALATPAY_SECRET_KEY', 'ALATPAY_PUBLIC_KEY', 'ALATPAY_BUSINESS_ID'],
+      secrets: ['secret_key', 'public_key', 'business_id'],
       health: health?.providers?.alatpay,
     },
     {
@@ -106,7 +237,7 @@ export function AdminIntegrationsPage() {
       role: 'Backup provider',
       description: 'Hosted checkout sessions — card and NGN transfer corridors.',
       webhookUrl: `${FUNCTIONS_BASE}/bachs-webhook`,
-      secrets: ['BACHS_ENV', 'BACHS_API_KEY', 'BACHS_WEBHOOK_SECRET'],
+      secrets: ['environment', 'api_key', 'webhook_secret'],
       health: health?.providers?.bachs,
     },
   ]
@@ -195,10 +326,7 @@ export function AdminIntegrationsPage() {
                   </button>
                 </div>
               </Field>
-              <p className="mt-3 text-xs text-muted">
-                Secrets (<code className="font-mono">{p.secrets.join(', ')}</code>) are set in
-                Supabase → Edge Functions → Secrets. They are never readable here.
-              </p>
+              <CredentialManager provider={p.id} />
             </div>
           </section>
         ))}

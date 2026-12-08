@@ -71,6 +71,12 @@ const mockAuthService = {
     if (!email.includes('@')) return { ok: false, reason: 'Enter a valid email address.' }
     return { ok: true }
   },
+  async signInWithGoogle(): Promise<AuthResult> {
+    await delay()
+    const session: AuthSession = { uid: DEMO.id, customer: DEMO }
+    appStore.set(STORAGE_KEYS.session, session)
+    return { ok: true, session }
+  },
   async updateProfile(patch: { fullName?: string; phone?: string }): Promise<AuthResult> {
     await delay()
     const session = readSession()
@@ -95,6 +101,8 @@ export const authService = {
     isSupabaseConfigured() ? supabaseAuthService.signUp(name, email, password) : mockAuthService.signUp(name, email, password),
   signOut: () =>
     isSupabaseConfigured() ? supabaseAuthService.signOut() : mockAuthService.signOut(),
+  signInWithGoogle: () =>
+    isSupabaseConfigured() ? supabaseAuthService.signInWithGoogle() : mockAuthService.signInWithGoogle(),
   requestPasswordReset: (email: string) =>
     isSupabaseConfigured() ? supabaseAuthService.requestPasswordReset(email) : mockAuthService.requestPasswordReset(email),
   updateProfile: (patch: { fullName?: string; phone?: string }) =>

@@ -5,8 +5,6 @@ import { json, preflight, serviceClient } from '../_shared/supabase.ts'
 import { alatpayConfig, alatpayFullyConfigured, alatpayServerConfigured } from '../_shared/alatpay.ts'
 import { bachsConfig, bachsConfigured } from '../_shared/bachs.ts'
 
-const env = (k: string) => Boolean((Deno.env.get(k) ?? '').trim())
-
 Deno.serve(async (req: Request) => {
   const pre = preflight(req)
   if (pre) return pre
@@ -21,8 +19,8 @@ Deno.serve(async (req: Request) => {
       .eq('id', true)
       .maybeSingle()
     const payments = (data?.payments ?? {}) as Record<string, unknown>
-    const alatpay = alatpayConfig()
-    const bachs = bachsConfig()
+    const alatpay = await alatpayConfig(sb)
+    const bachs = await bachsConfig(sb)
     return json(req, {
       ok: true,
       service: 'modave-edge',
@@ -37,7 +35,7 @@ Deno.serve(async (req: Request) => {
           enabled: payments.bachsEnabled !== false,
           configured: bachsConfigured(bachs),
           env: bachs.env,
-          webhookSecret: env('BACHS_WEBHOOK_SECRET') || env(`BACHS_${bachs.env.toUpperCase()}_WEBHOOK_SECRET`),
+          webhookSecret: bachs.webhookSecrets.length > 0,
         },
       },
     })

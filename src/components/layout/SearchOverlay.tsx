@@ -6,7 +6,7 @@ import { catalogService } from '@/services/catalog'
 import type { Product } from '@/types'
 import { formatNaira } from '@/lib/format'
 
-const POPULAR = ['Dresses', 'Bags', 'T-shirts', 'Suits', 'Socks', 'Blazer']
+const POPULAR = ['EcoFlow', 'Ratel', 'Solar panel', '1kWh', 'itel', 'Power bank']
 
 /** Full-screen search overlay — posts to /shop?q= like search-result.php. */
 export function SearchOverlay() {

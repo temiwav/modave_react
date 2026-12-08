@@ -27,24 +27,24 @@ export function AboutPage() {
   usePageMeta({ title: 'About us' })
   return (
     <div className="container-page py-8 sm:py-10">
-      <PageHero title="About Modave" intro="A Nigerian fashion and lifestyle store built on one simple promise — quality you can trust." />
+      <PageHero title="About Modave" intro="A Nigerian power station store built on one simple promise — dependable backup power you can trust." />
       <div className="mt-10 grid items-center gap-10 lg:grid-cols-2">
-        <img src="/images/banner/about-us.jpg" alt="Modave studio" className="rounded-card-lg object-cover" />
+        <img src="/images/products/vanpa-400w-1000wh-portable-power-station.jpeg" alt="VANPA 400W portable power station" className="rounded-card-lg bg-canvas object-contain p-8" />
         <div>
           <p className="kicker">Our story</p>
-          <h2 className="mt-2 text-2xl font-semibold sm:text-3xl">Fashion that fits real life</h2>
+          <h2 className="mt-2 text-2xl font-semibold sm:text-3xl">Power that fits real life</h2>
           <div className="mt-4 flex flex-col gap-3 text-sm leading-relaxed text-muted">
             <p>
-              Modave started with a simple frustration: finding well-made, well-fitting clothes locally
-              without paying international shipping or gambling on quality. So we built the store we
-              wished existed — a tight, honest edit of pieces we would wear ourselves.
+              Modave started with a simple frustration: staying powered through outages without
+              gambling on noisy generators or mystery-spec imports. So we built the store we
+              wished existed — a tight, honest catalogue of power stations we would use ourselves.
             </p>
             <p>
-              Every product is photographed honestly, described accurately and priced fairly. We keep
-              the collection small on purpose: better a store you can trust than one you can't.
+              Every product is photographed honestly, specified accurately and priced fairly. We keep
+              the range focused on purpose: better a store you can trust than one you can't.
             </p>
             <p>
-              From our studio in Lagos we deliver nationwide, with pay-on-delivery available in
+              From Lagos we deliver nationwide, with pay-on-delivery available in
               eligible states.
             </p>
           </div>
@@ -53,8 +53,8 @@ export function AboutPage() {
 
       <div className="mt-14 grid gap-5 sm:grid-cols-3">
         {[
-          { title: 'Curated, not crowded', text: 'Every piece is chosen for quality, fit and versatility — no filler.' },
-          { title: 'Honest by default', text: 'Real photos, accurate descriptions, fair prices. What you see is what arrives.' },
+          { title: 'Curated, not crowded', text: 'Every unit is chosen for capacity, output and reliability — no filler.' },
+          { title: 'Honest by default', text: 'Real photos, accurate specifications, fair prices. What you see is what arrives.' },
           { title: 'Built for Nigeria', text: 'Nationwide delivery, local payment options and support that actually answers.' },
         ].map((v) => (
           <div key={v.title} className="rounded-card-lg border border-line bg-paper p-6">
@@ -79,7 +79,7 @@ export function ContactPage() {
 
   return (
     <div className="container-page py-8 sm:py-10">
-      <PageHero title="Contact us" intro="Questions about an order, sizing or returns? We reply within one working day." />
+      <PageHero title="Contact us" intro="Questions about an order, a product or choosing the right capacity? We reply within one working day." />
       <div className="mt-10 grid items-start gap-10 lg:grid-cols-[1fr_360px]">
         <form
           className="rounded-card-lg border border-line bg-paper p-6 sm:p-8"
@@ -114,7 +114,7 @@ export function ContactPage() {
           {[
             { icon: Mail, label: 'Email', value: site.email },
             { icon: Phone, label: 'Phone / WhatsApp', value: site.phone },
-            { icon: MapPin, label: 'Studio', value: site.address },
+            { icon: MapPin, label: 'Location', value: site.address },
           ].map(({ icon: Icon, label, value }) => (
             <div key={label} className="flex items-start gap-3 rounded-card border border-line bg-paper p-4">
               <Icon className="mt-0.5 size-5 text-accent" />
@@ -200,8 +200,8 @@ export function TermsPage() {
       sections={[
         { heading: '1. Acceptance', body: ['By accessing or using Modave you agree to these terms. If you do not agree, please do not use the site.'] },
         { heading: '2. Products & pricing', body: ['We describe and photograph products as accurately as possible. Prices are in Nigerian Naira (₦) and may change without notice; the price at checkout is the price you pay.', 'Product availability is not guaranteed until your order is confirmed.'] },
-        { heading: '3. Orders & payment', body: ['An order is an offer to purchase; we may decline or cancel orders (e.g. pricing errors, stock issues) with a full refund.', 'Payments are processed securely via Paystack or direct bank transfer. Pay-on-delivery is available in eligible states and requires a commitment fee.'] },
-        { heading: '4. Delivery & returns', body: ['Delivery estimates are shown at checkout and are not guaranteed. Risk passes to you on delivery.', 'Items can be returned within 7 days if unworn, unwashed and with tags attached. See our FAQ for the returns process.'] },
+        { heading: '3. Orders & payment', body: ['An order is an offer to purchase; we may decline or cancel orders (e.g. pricing errors, stock issues) with a full refund.', 'Payments are processed securely via ALATPay or Bachs. Pay-on-delivery is available in eligible states and requires a commitment payment.'] },
+        { heading: '4. Delivery & returns', body: ['Delivery estimates are shown at checkout and are not guaranteed. Risk passes to you on delivery.', 'Items can be returned within 7 days if unused and in original packaging. See our FAQ for the returns process.'] },
         { heading: '5. Your account', body: ['You are responsible for keeping your account credentials confidential and for activity under your account.'] },
         { heading: '6. Contact', body: [`Questions about these terms? Email ${site.email}.`] },
       ]}
@@ -215,7 +215,7 @@ export function PrivacyPage() {
     <LegalPage
       title="Privacy policy"
       sections={[
-        { heading: '1. What we collect', body: ['We collect the information needed to run the store: contact details (name, email, phone), delivery addresses, order history and — if you subscribe — your email for marketing.', 'Payment details are handled by our payment provider (Paystack); we never see or store your card number.'] },
+        { heading: '1. What we collect', body: ['We collect the information needed to run the store: contact details (name, email, phone), delivery addresses, order history and — if you subscribe — your email for marketing.', 'Payment details are handled by our payment providers (ALATPay and Bachs); we never see or store your card number.'] },
         { heading: '2. How we use it', body: ['To fulfil orders, provide support, send order updates and — where you opt in — marketing messages. We do not sell your personal data.'] },
         { heading: '3. Storage & security', body: ['Account and order data is stored with our service providers under industry-standard safeguards. We retain order records as required for accounting and legal purposes.'] },
         { heading: '4. Your rights', body: ['You can request a copy, correction or deletion of your personal data by contacting us. You can unsubscribe from marketing at any time.'] },
@@ -228,15 +228,15 @@ export function PrivacyPage() {
 /* ---------- Blog ---------- */
 
 export function BlogPage() {
-  usePageMeta({ title: 'The journal' })
+  usePageMeta({ title: 'Guides' })
   return (
     <div className="container-page py-8 sm:py-10">
-      <PageHero title="The journal" intro="Style guides, care tips and notes from the studio." />
+      <PageHero title="Guides" intro="Buying guides and practical notes on backup power." />
       <div className="mt-10 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
         {blogPosts.map((post) => (
           <Link key={post.id} to={`/blog/${post.slug}`} className="group">
-            <div className="overflow-hidden rounded-card">
-              <img src={post.image} alt={post.title} loading="lazy" className="aspect-[16/10] w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+            <div className="overflow-hidden rounded-card bg-canvas">
+              <img src={post.image} alt={post.title} loading="lazy" className="aspect-[16/10] w-full object-contain p-8 transition-transform duration-300 group-hover:scale-[1.03]" />
             </div>
             <p className="mt-3 text-xs text-muted">
               {post.category} · {formatDate(post.date)} · {post.readMinutes} min read
@@ -273,7 +273,7 @@ export function BlogDetailPage() {
           {post.category} · {formatDate(post.date)} · {post.readMinutes} min read · by {post.author}
         </p>
         <h1 className="mt-3 font-display text-3xl font-bold sm:text-4xl">{post.title}</h1>
-        <img src={post.image} alt={post.title} className="mt-8 w-full rounded-card-lg object-cover" />
+        <img src={post.image} alt={post.title} className="mt-8 aspect-[2/1] w-full rounded-card-lg bg-canvas object-contain p-8" />
         <div className="mt-8 flex flex-col gap-4 text-base leading-relaxed text-muted">
           <p className="text-lg text-ink">{post.excerpt}</p>
           {post.content.map((p, i) => (
@@ -288,8 +288,8 @@ export function BlogDetailPage() {
           <div className="mt-6 grid gap-6 sm:grid-cols-3">
             {others.map((p) => (
               <Link key={p.id} to={`/blog/${p.slug}`} className="group">
-                <div className="overflow-hidden rounded-card">
-                  <img src={p.image} alt={p.title} loading="lazy" className="aspect-[16/10] w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+                <div className="overflow-hidden rounded-card bg-canvas">
+                  <img src={p.image} alt={p.title} loading="lazy" className="aspect-[16/10] w-full object-contain p-8 transition-transform duration-300 group-hover:scale-[1.03]" />
                 </div>
                 <h3 className="mt-3 line-clamp-2 text-sm font-medium group-hover:text-accent">{p.title}</h3>
               </Link>
@@ -307,7 +307,7 @@ export function NotFoundPage() {
   usePageMeta({ title: 'Page not found', noIndex: true })
   return (
     <div className="container-page flex min-h-[60vh] flex-col items-center justify-center py-16 text-center">
-      <img src="/images/section/404.png" alt="" className="w-40 opacity-80" />
+      <p className="font-display text-7xl font-bold text-line-strong">404</p>
       <h1 className="mt-6 font-display text-3xl font-bold">Page not found</h1>
       <p className="mt-2 max-w-sm text-sm text-muted">
         The page you're looking for doesn't exist or has moved.

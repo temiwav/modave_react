@@ -5,12 +5,9 @@
  */
 
 export type CategoryId =
-  | 'women'
-  | 'men'
-  | 'clothing'
-  | 'bags'
-  | 'shoes'
-  | 'bookings'
+  | 'power-stations'
+  | 'solar-charging'
+  | 'accessories'
   | 'uncategorized'
 
 export interface Category {
@@ -34,6 +31,25 @@ export interface Brand {
 
 export type StockStatus = 'in_stock' | 'low_stock' | 'out_of_stock' | 'preorder'
 
+/** Structured technical specifications — stored in products.specifications (jsonb). */
+export interface ProductSpecifications {
+  model?: string
+  capacity?: string
+  outputPower?: string
+  batteryType?: string
+  ports?: string[]
+  inputs?: string[]
+  chargingTime?: string
+  weight?: string
+  dimensions?: string
+  warranty?: string
+  accessories?: string[]
+  /** Extra free-form spec rows shown in the specs table. */
+  other?: Array<{ label: string; value: string }>
+}
+
+export type StaffRole = 'customer' | 'manager' | 'content_manager' | 'admin' | 'super_admin'
+
 export interface Product {
   id: string
   name: string
@@ -55,6 +71,8 @@ export interface Product {
   reviewCount?: number
   tags?: Array<'new' | 'best-seller' | 'on-sale' | 'featured' | 'trending'>
   sku?: string
+  specifications?: ProductSpecifications
+  featured?: boolean
   active?: boolean
   createdAt?: string
 }
@@ -98,7 +116,7 @@ export interface Customer {
   email: string
   phone?: string
   status: 'active' | 'suspended'
-  role?: 'customer' | 'admin' | 'staff'
+  role?: StaffRole
   orderCount?: number
   totalSpent?: number
   createdAt?: string

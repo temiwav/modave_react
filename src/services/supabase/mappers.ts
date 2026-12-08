@@ -39,6 +39,8 @@ export const toProduct = (r: ProductRow): Product => ({
   reviewCount: r.review_count,
   tags: (r.tags ?? []) as Product['tags'],
   sku: r.sku ?? undefined,
+  specifications: (r.specifications ?? undefined) as Product['specifications'],
+  featured: r.featured,
   thumbnail: r.thumbnail_url ?? undefined,
   images: (r.product_images ?? [])
     .slice()

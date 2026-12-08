@@ -1,4 +1,4 @@
-/** Storefront navigation — mirrors app-header.php / mobile-menu.php links. */
+/** Storefront navigation — power-station catalogue. */
 
 export interface NavLink {
   label: string
@@ -7,19 +7,15 @@ export interface NavLink {
 }
 
 export const shopCategories = [
-  { label: 'Women', href: '/shop/women' },
-  { label: 'Men', href: '/shop/men' },
-  { label: 'Clothing', href: '/shop/clothing' },
-  { label: 'Bags', href: '/shop/bags' },
-  { label: 'Shoes', href: '/shop/shoes' },
-  { label: 'Bookings', href: '/shop/bookings' },
-  { label: 'Uncategorized', href: '/shop/uncategorized' },
+  { label: 'Power Stations', href: '/shop/power-stations' },
+  { label: 'Solar & Charging', href: '/shop/solar-charging' },
+  { label: 'Accessories', href: '/shop/accessories' },
 ] as const
 
 export const mainNav: NavLink[] = [
   { label: 'Home', href: '/' },
   { label: 'Shop', href: '/shop', children: [...shopCategories] },
-  { label: 'Collections', href: '/shop' },
+  { label: 'Best Sellers', href: '/shop' },
   { label: 'About', href: '/about' },
   { label: 'Contact', href: '/contact' },
   { label: 'Track Order', href: '/track-order' },
@@ -27,11 +23,10 @@ export const mainNav: NavLink[] = [
 
 export const footerNav = {
   shop: [
-    { label: 'New Arrivals', href: '/shop' },
-    { label: 'Women', href: '/shop/women' },
-    { label: 'Men', href: '/shop/men' },
-    { label: 'Bags', href: '/shop/bags' },
-    { label: 'Shoes', href: '/shop/shoes' },
+    { label: 'All products', href: '/shop' },
+    { label: 'Power Stations', href: '/shop/power-stations' },
+    { label: 'Solar & Charging', href: '/shop/solar-charging' },
+    { label: 'Accessories', href: '/shop/accessories' },
   ],
   support: [
     { label: 'Track your order', href: '/track-order' },
@@ -50,20 +45,35 @@ export const footerNav = {
   ],
 } as const
 
-/** Admin sidebar navigation — permission-gated in Phase 2 (all shown now). */
-export const adminNav = [
+import type { StaffRole } from '@/types'
+
+export const STAFF_ROLES: StaffRole[] = ['manager', 'content_manager', 'admin', 'super_admin']
+export const ADMIN_ROLES: StaffRole[] = ['admin', 'super_admin']
+export const isStaffRole = (role?: string) => STAFF_ROLES.includes(role as StaffRole)
+
+/**
+ * Admin sidebar navigation — `roles` restricts which staff tiers see the item.
+ * The database enforces the same rules; this is presentation only.
+ */
+export const adminNav: ReadonlyArray<{
+  href: string
+  label: string
+  icon: string
+  roles?: readonly StaffRole[]
+}> = [
   { href: '/admin', label: 'Dashboard', icon: 'LayoutDashboard' },
   { href: '/admin/products', label: 'Products', icon: 'Package' },
   { href: '/admin/categories', label: 'Categories', icon: 'FolderTree' },
   { href: '/admin/brands', label: 'Brands', icon: 'Tags' },
-  { href: '/admin/orders', label: 'Orders', icon: 'ShoppingBag' },
-  { href: '/admin/customers', label: 'Customers', icon: 'Users' },
-  { href: '/admin/coupons', label: 'Coupons', icon: 'TicketPercent' },
+  { href: '/admin/orders', label: 'Orders', icon: 'ShoppingBag', roles: ['manager', 'admin', 'super_admin'] },
+  { href: '/admin/customers', label: 'Customers', icon: 'Users', roles: ['manager', 'admin', 'super_admin'] },
+  { href: '/admin/coupons', label: 'Coupons', icon: 'TicketPercent', roles: ['manager', 'admin', 'super_admin'] },
   { href: '/admin/banners', label: 'Banners', icon: 'Image' },
-  { href: '/admin/ads', label: 'Ads & Expenses', icon: 'Megaphone' },
+  { href: '/admin/ads', label: 'Ads & Expenses', icon: 'Megaphone', roles: ['manager', 'admin', 'super_admin'] },
   { href: '/admin/notifications', label: 'Notifications', icon: 'Bell' },
-  { href: '/admin/analytics', label: 'Analytics', icon: 'ChartLine' },
-  { href: '/admin/integrations', label: 'Payments', icon: 'CreditCard' },
-  { href: '/admin/settings', label: 'Settings', icon: 'Settings' },
+  { href: '/admin/analytics', label: 'Analytics', icon: 'ChartLine', roles: ['manager', 'admin', 'super_admin'] },
+  { href: '/admin/integrations', label: 'Payments', icon: 'CreditCard', roles: ADMIN_ROLES },
+  { href: '/admin/staff', label: 'Staff & roles', icon: 'ShieldCheck', roles: ADMIN_ROLES },
+  { href: '/admin/settings', label: 'Settings', icon: 'Settings', roles: ['manager', 'admin', 'super_admin'] },
   { href: '/admin/audit-logs', label: 'Audit log', icon: 'ScrollText' },
-] as const
+]

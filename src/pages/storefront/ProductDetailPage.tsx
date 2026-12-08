@@ -13,6 +13,42 @@ import { cx, discountPercent } from '@/lib/format'
 import { catalogService } from '@/services/catalog'
 import { Breadcrumbs, EmptyState, PageLoader, Price, QuantityStepper, Rating, StatusBadge } from '@/components/ui/primitives'
 import { ProductCard } from '@/components/product/ProductCard'
+import type { Product, ProductSpecifications } from '@/types'
+
+/** Renders the structured specifications as a definition table. */
+function SpecificationsTable({ product }: { product: Product }) {
+  const specs = (product.specifications ?? {}) as ProductSpecifications
+  const rows: Array<[string, string]> = [
+    ['Model', specs.model],
+    ['SKU', product.sku],
+    ['Brand', product.brand],
+    ['Battery capacity', specs.capacity],
+    ['Rated output', specs.outputPower],
+    ['Battery type', specs.batteryType],
+    ['Output ports', specs.ports?.length ? specs.ports.join(' · ') : undefined],
+    ['Charging inputs', specs.inputs?.length ? specs.inputs.join(' · ') : undefined],
+    ['Charging time', specs.chargingTime],
+    ['Weight', specs.weight],
+    ['Dimensions', specs.dimensions],
+    ['Warranty', specs.warranty],
+    ['In the box', specs.accessories?.length ? specs.accessories.join(', ') : undefined],
+    ...(specs.other ?? []).map((o): [string, string] => [o.label, o.value]),
+  ].filter((r): r is [string, string] => Boolean(r[1]))
+
+  if (!rows.length) {
+    return <p>Specifications for this product are being confirmed — contact us for details.</p>
+  }
+  return (
+    <dl className="divide-y divide-line rounded-card border border-line">
+      {rows.map(([label, value]) => (
+        <div key={label} className="grid gap-1 px-4 py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
+          <dt className="text-xs font-semibold tracking-[0.06em] text-faint uppercase">{label}</dt>
+          <dd className="text-ink">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
 
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>()
@@ -32,7 +68,7 @@ export function ProductDetailPage() {
   const [size, setSize] = useState<string>()
   const [color, setColor] = useState<string>()
   const [qty, setQty] = useState(1)
-  const [tab, setTab] = useState<'description' | 'details' | 'delivery'>('description')
+  const [tab, setTab] = useState<'description' | 'specifications' | 'delivery'>('description')
 
   useEffect(() => {
     setActiveImg(0)
@@ -80,7 +116,7 @@ export function ProductDetailPage() {
             <img
               src={product.images[activeImg] ?? product.thumbnail}
               alt={product.name}
-              className="aspect-[4/5] w-full object-cover"
+              className="aspect-square w-full object-contain p-8"
             />
             <div className="absolute top-4 left-4 flex gap-1.5">
               {pct > 0 && <span className="badge badge-accent">-{pct}%</span>}
@@ -101,7 +137,7 @@ export function ProductDetailPage() {
                     i === activeImg ? 'border-ink' : 'border-transparent hover:border-line-strong',
                   )}
                 >
-                  <img src={img} alt="" className="size-20 object-cover" />
+                  <img src={img} alt="" className="size-20 object-contain p-1.5" />
                 </button>
               ))}
             </div>
@@ -217,7 +253,7 @@ export function ProductDetailPage() {
       {/* Tabs */}
       <div className="mt-14">
         <div className="flex gap-1 border-b border-line" role="tablist">
-          {(['description', 'details', 'delivery'] as const).map((t) => (
+          {(['description', 'specifications', 'delivery'] as const).map((t) => (
             <button
               key={t}
               role="tab"
@@ -233,21 +269,23 @@ export function ProductDetailPage() {
           ))}
         </div>
         <div className="max-w-3xl py-6 text-sm leading-relaxed text-muted">
-          {tab === 'description' && <p>{product.description}</p>}
-          {tab === 'details' && (
-            <ul className="list-disc space-y-1.5 pl-5">
-              {(product.details ?? []).map((d) => (
-                <li key={d}>{d}</li>
-              ))}
-              <li>SKU: {product.sku ?? product.id}</li>
-              {product.brand && <li>Brand: {product.brand}</li>}
-              {cat && <li>Category: {cat.name}</li>}
-            </ul>
+          {tab === 'description' && (
+            <div className="space-y-3">
+              <p>{product.description}</p>
+              {(product.details ?? []).length > 0 && (
+                <ul className="list-disc space-y-1.5 pl-5">
+                  {product.details!.map((d) => (
+                    <li key={d}>{d}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
           )}
+          {tab === 'specifications' && <SpecificationsTable product={product} />}
           {tab === 'delivery' && (
             <div className="space-y-2">
               <p>Standard delivery takes 3–7 working days. Express (1–3 days) is available at checkout. Free standard delivery on orders over ₦50,000.</p>
-              <p>Returns are accepted within 7 days of delivery — items must be unworn, unwashed and in original packaging.</p>
+              <p>Returns are accepted within 7 days of delivery — items must be unused and in original packaging.</p>
             </div>
           )}
         </div>

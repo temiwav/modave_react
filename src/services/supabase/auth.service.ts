@@ -77,6 +77,23 @@ export const supabaseAuthService = {
     return session ? { ok: true, session } : { ok: false, reason: 'Could not start a session.' }
   },
 
+  /**
+   * Google OAuth — redirects to Google and returns through redirectTo. The
+   * session materializes via onAuthStateChange on return; handle_new_user
+   * creates the profile row server-side.
+   */
+  async signInWithGoogle(): Promise<AuthResult> {
+    const { error } = await supabase().auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}/account`,
+        queryParams: { access_type: 'offline', prompt: 'consent' },
+      },
+    })
+    if (error) return { ok: false, reason: 'Google sign-in could not start — try again.' }
+    return { ok: true }
+  },
+
   async signOut() {
     await supabase().auth.signOut()
   },

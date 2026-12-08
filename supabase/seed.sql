@@ -5,1041 +5,489 @@
 insert into public.store_settings
   (id, store_name, support_email, support_phone, address, currency, tax_rate,
    free_delivery_threshold, delivery_fees, pickup, payments, social)
-values (true, 'Modave', 'hello@modave.example', '+234 (0) 000 000 0000',
+values (true, 'Modave', 'hello@modave.shop', '+234 (0) 000 000 0000',
   'Lagos, Nigeria', 'NGN', 0, 50000,
-  '{"defaultFee":3500,"byState":{"Lagos":2500,"Ogun":3500,"Oyo":3500,"Osun":3500,"Ondo":3500,"Ekiti":3500,"FCT (Abuja)":4000},"otherStatesFee":5000}'::jsonb, '{"enabled":true,"locationName":"Modave Studio, Lagos","address":"Placeholder address, Lagos","phone":"+234 (0) 000 000 0000","instructions":"Bring your order number and a valid ID."}'::jsonb, '{"paystackEnabled":true,"bankTransferEnabled":true,"codEnabled":true,"codAllowedStates":["Lagos","Ogun","FCT (Abuja)"],"codCommitmentPercent":25,"preferredProvider":"paystack"}'::jsonb, '{"instagram":"#","facebook":"#","x":"#","tiktok":"#"}'::jsonb)
+  '{"defaultFee":3500,"byState":{"Lagos":2500,"Ogun":3500,"Oyo":3500,"Osun":3500,"Ondo":3500,"Ekiti":3500,"FCT (Abuja)":4000},"otherStatesFee":5000}'::jsonb, '{"enabled":true,"locationName":"Modave, Lagos","address":"Placeholder address, Lagos","phone":"+234 (0) 000 000 0000","instructions":"Bring your order number and a valid ID."}'::jsonb, '{"alatpayEnabled":true,"bachsEnabled":true,"codEnabled":true,"codAllowedStates":["Lagos","Ogun","FCT (Abuja)"],"codCommitmentPercent":25,"preferredProvider":"alatpay"}'::jsonb, '{"instagram":"#","facebook":"#","x":"#","tiktok":"#"}'::jsonb)
 on conflict (id) do nothing;
 
 insert into public.categories (slug, name, description, image_url, sort_order, featured, active)
-values ('women', 'Women', 'Dresses, tops, sets and everyday staples for her.', '/images/categories/new-in.jpg', 0, true, true)
+values ('power-stations', 'Power Stations', 'Portable power stations and solar generators for home, office and travel.', '/images/products/hithium-heroee-light-1-portable-power-station.jpeg', 0, true, true)
 on conflict (slug) do nothing;
 
 insert into public.categories (slug, name, description, image_url, sort_order, featured, active)
-values ('men', 'Men', 'Shirts, tees, trousers and essentials for him.', '/images/categories/men.jpg', 1, true, true)
+values ('solar-charging', 'Solar & Charging', 'Solar panels and charging gear for off-grid and backup power.', '/images/products/ratel-base-external-solar-panel.jpeg', 1, true, true)
 on conflict (slug) do nothing;
 
 insert into public.categories (slug, name, description, image_url, sort_order, featured, active)
-values ('clothing', 'Clothing', 'Activewear, loungewear and wardrobe basics.', '/images/categories/clothing.jpg', 2, true, true)
+values ('accessories', 'Accessories', 'Inverter sockets, LED lighting and accessories for your power setup.', '/images/products/ratel-power-inverter-socket-rpi-500.jpeg', 2, true, true)
 on conflict (slug) do nothing;
 
 insert into public.categories (slug, name, description, image_url, sort_order, featured, active)
-values ('bags', 'Bags', 'Handbags, totes, crossbody and occasion pieces.', '/images/categories/bags.jpg', 3, true, true)
-on conflict (slug) do nothing;
-
-insert into public.categories (slug, name, description, image_url, sort_order, featured, active)
-values ('shoes', 'Shoes', 'Sneakers, heels, sandals and everyday footwear.', '/images/collections/cls-circle4.jpg', 4, true, true)
-on conflict (slug) do nothing;
-
-insert into public.categories (slug, name, description, image_url, sort_order, featured, active)
-values ('bookings', 'Bookings', 'Limited drops and pre-order pieces available to reserve.', '/images/categories/bookings.jpg', 5, false, true)
-on conflict (slug) do nothing;
-
-insert into public.categories (slug, name, description, image_url, sort_order, featured, active)
-values ('uncategorized', 'Uncategorized', 'Everything else — mixed finds and one-offs.', '/images/collections/cls-circle6.jpg', 6, false, true)
+values ('uncategorized', 'Uncategorized', 'Everything else.', null, 3, false, true)
 on conflict (slug) do nothing;
 
 insert into public.brands (slug, name, logo_url, active)
-values ('anvouge', 'Anvouge', '/images/brand/anvouge.png', true)
+values ('yoobao', 'Yoobao', null, true)
 on conflict (slug) do nothing;
 
 insert into public.brands (slug, name, logo_url, active)
-values ('carolin', 'Carolin', '/images/brand/carolin.png', true)
+values ('sbaoh', 'SBAOH', null, true)
 on conflict (slug) do nothing;
 
 insert into public.brands (slug, name, logo_url, active)
-values ('cheryl', 'Cheryl', '/images/brand/cheryl.png', true)
+values ('itel', 'itel Energy', null, true)
 on conflict (slug) do nothing;
 
 insert into public.brands (slug, name, logo_url, active)
-values ('ecomife', 'Ecomife', '/images/brand/ecomife.png', true)
+values ('colasolar', 'Colasolar', null, true)
 on conflict (slug) do nothing;
 
 insert into public.brands (slug, name, logo_url, active)
-values ('panadoxn', 'Panadoxn', '/images/brand/panadoxn.png', true)
+values ('ecoflow', 'EcoFlow', null, true)
 on conflict (slug) do nothing;
 
 insert into public.brands (slug, name, logo_url, active)
-values ('pennyw', 'Pennyw', '/images/brand/pennyw.png', true)
+values ('hithium', 'HiTHIUM', null, true)
 on conflict (slug) do nothing;
 
 insert into public.brands (slug, name, logo_url, active)
-values ('shangxi', 'Shangxi', '/images/brand/shangxi.png', true)
+values ('oraimo', 'oraimo', null, true)
 on conflict (slug) do nothing;
 
 insert into public.brands (slug, name, logo_url, active)
-values ('sopify', 'Sopify', '/images/brand/sopify.png', true)
+values ('vanpa', 'VANPA', null, true)
 on conflict (slug) do nothing;
 
 insert into public.brands (slug, name, logo_url, active)
-values ('vanfaba', 'Vanfaba', '/images/brand/vanfaba.png', true)
+values ('duravolt', 'Duravolt', null, true)
+on conflict (slug) do nothing;
+
+insert into public.brands (slug, name, logo_url, active)
+values ('ratel', 'Ratel', null, true)
 on conflict (slug) do nothing;
 
 insert into public.products
   (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'v-neck-cotton-t-shirt', 'V-neck cotton T-shirt', 'A soft, breathable V-neck tee cut from mid-weight cotton. Clean lines, easy to layer, made for everyday rotation.', array['100% combed cotton','Relaxed fit','Machine washable']::text[],
-  (select id from public.brands where slug = 'anvouge'),
-  (select id from public.categories where slug = 'women'),
-  18500, 24000, 42, 'in_stock',
-  array['White','Black','Olive']::text[], array['XS','S','M','L','XL']::text[], 4.6, 38,
-  array['on-sale','best-seller']::text[], 'MDV-W-001', '/images/products/womens/women-19.jpg', true,
-  '2026-10-02T09:00:00Z'
+   stock, stock_status, colors, sizes, rating, review_count, tags, sku, specifications, featured, thumbnail_url, active, created_at)
+select 'ecoflow-river-2-portable-power-station', 'EcoFlow RIVER 2 Portable Power Station', 'An ultra-fast-charging, lightweight portable power station built for home electronics, Wi-Fi routers, TVs, laptops, and outdoor trips.', array['Charges 0–100% in 60 minutes via AC wall outlet','Supports up to 110W solar input','Weighs about 3.5 kg']::text[],
+  (select id from public.brands where slug = 'ecoflow'),
+  (select id from public.categories where slug = 'power-stations'),
+  248884, null, 12, 'in_stock',
+  '{}'::text[], '{}'::text[], null, coalesce(null, 0),
+  array['best-seller','featured']::text[], 'EF-R2-ZMR600', coalesce('{"model":"RIVER 2 (ZMR600)","capacity":"256Wh (LiFePO4, 3,000+ cycles / ~10-year lifespan)","outputPower":"300W continuous Pure Sine Wave AC (600W surge with X-Boost)","batteryType":"LiFePO4","ports":["2× AC outlets","USB-C 60W","2× USB-A","12V car outlet"],"inputs":["AC wall outlet","Solar up to 110W"],"chargingTime":"0–100% in 60 minutes (AC)","weight":"~3.5 kg"}'::jsonb, '{}'::jsonb),
+  true, '/images/products/ecoflow-river-2-portable-power-station.jpeg', true,
+  coalesce(null, now())
 on conflict (slug) do nothing;
 
 insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-19.jpg', 0, true
-from public.products where slug = 'v-neck-cotton-t-shirt'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-20.jpg', 1, false
-from public.products where slug = 'v-neck-cotton-t-shirt'
+select id, '/images/products/ecoflow-river-2-portable-power-station.jpeg', 0, true
+from public.products where slug = 'ecoflow-river-2-portable-power-station'
 on conflict do nothing;
 
 insert into public.products
   (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'ribbed-midi-dress', 'Ribbed midi dress', 'Figure-skimming ribbed knit midi with a square neckline. Dresses up or down with a change of shoes.', array['Viscose blend rib knit','Side slit','Falls below the knee']::text[],
-  (select id from public.brands where slug = 'carolin'),
-  (select id from public.categories where slug = 'women'),
-  42000, null, 17, 'in_stock',
-  array['Taupe','Black']::text[], array['S','M','L']::text[], 4.8, 52,
-  array['best-seller','featured']::text[], 'MDV-W-002', '/images/products/womens/women-176.jpg', true,
-  '2026-09-18T09:00:00Z'
+   stock, stock_status, colors, sizes, rating, review_count, tags, sku, specifications, featured, thumbnail_url, active, created_at)
+select 'hithium-heroee-light-1-portable-power-station', 'HiTHIUM HeroEE Light 1 Portable Power Station', 'A high-capacity, 3-in-1 intelligent portable power station designed to run fans, TVs, laptops, and lighting for long hours during blackouts.', array['Built-in MPPT solar charging support','Smart digital display']::text[],
+  (select id from public.brands where slug = 'hithium'),
+  (select id from public.categories where slug = 'power-stations'),
+  275800, null, 10, 'in_stock',
+  '{}'::text[], '{}'::text[], null, coalesce(null, 0),
+  array['best-seller','featured']::text[], 'HT-HEROEE-L1', coalesce('{"model":"HeroEE LIGHT 1","capacity":"1,004.8Wh (1kWh) EV-grade LiFePO4 (up to 11,000 cycles)","outputPower":"500W continuous Pure Sine Wave AC","batteryType":"LiFePO4","ports":["AC output sockets","USB/DC ports"],"inputs":["AC wall outlet","Solar (built-in MPPT)"]}'::jsonb, '{}'::jsonb),
+  true, '/images/products/hithium-heroee-light-1-portable-power-station.jpeg', true,
+  coalesce(null, now())
 on conflict (slug) do nothing;
 
 insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-176.jpg', 0, true
-from public.products where slug = 'ribbed-midi-dress'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-179.jpg', 1, false
-from public.products where slug = 'ribbed-midi-dress'
+select id, '/images/products/hithium-heroee-light-1-portable-power-station.jpeg', 0, true
+from public.products where slug = 'hithium-heroee-light-1-portable-power-station'
 on conflict do nothing;
 
 insert into public.products
   (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'linen-blend-wrap-top', 'Linen blend wrap top', 'Airy linen-blend wrap top with a tie waist — the kind of piece that makes a simple outfit look considered.', '{}'::text[],
-  (select id from public.brands where slug = 'ecomife'),
-  (select id from public.categories where slug = 'women'),
-  26500, null, 25, 'in_stock',
-  array['Ivory','Terracotta']::text[], array['S','M','L','XL']::text[], 4.4, 21,
-  array['new']::text[], 'MDV-W-003', '/images/products/womens/women-1.jpg', true,
-  '2026-11-20T09:00:00Z'
+   stock, stock_status, colors, sizes, rating, review_count, tags, sku, specifications, featured, thumbnail_url, active, created_at)
+select 'vanpa-400w-1000wh-portable-power-station', 'VANPA 400W 1000Wh Portable Power Station', 'A budget-friendly 1kWh home and office backup generator designed for running TVs, standing fans, laptops, Wi-Fi routers, POS terminals, and LED bulbs.', '{}'::text[],
+  (select id from public.brands where slug = 'vanpa'),
+  (select id from public.categories where slug = 'power-stations'),
+  218000, null, 15, 'in_stock',
+  '{}'::text[], '{}'::text[], null, coalesce(null, 0),
+  array['new','featured']::text[], 'VP-400W-1000WH', coalesce('{"model":"VANPA 400W / 1000Wh","capacity":"1,000Wh (1kWh) lithium battery pack","outputPower":"400W rated AC output","batteryType":"Lithium","ports":["Universal AC outlets","USB-A / USB-C","12V DC output"],"inputs":["Wall AC charging","Solar panel charging"]}'::jsonb, '{}'::jsonb),
+  true, '/images/products/vanpa-400w-1000wh-portable-power-station.jpeg', true,
+  coalesce(null, now())
 on conflict (slug) do nothing;
 
 insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-1.jpg', 0, true
-from public.products where slug = 'linen-blend-wrap-top'
+select id, '/images/products/vanpa-400w-1000wh-portable-power-station.jpeg', 0, true
+from public.products where slug = 'vanpa-400w-1000wh-portable-power-station'
 on conflict do nothing;
 
 insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-2.jpg', 1, false
-from public.products where slug = 'linen-blend-wrap-top'
+select id, '/images/products/vanpa-400w-1000wh-portable-power-station-2.jpeg', 1, false
+from public.products where slug = 'vanpa-400w-1000wh-portable-power-station'
 on conflict do nothing;
 
 insert into public.products
   (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'high-waist-wide-leg-trousers', 'High-waist wide-leg trousers', 'Fluid wide-leg trousers with a clean high waist and pressed crease — tailoring without the stiffness.', '{}'::text[],
-  (select id from public.brands where slug = 'shangxi'),
-  (select id from public.categories where slug = 'women'),
-  38000, 46000, 12, 'in_stock',
-  array['Black','Stone']::text[], array['S','M','L','XL']::text[], 4.7, 44,
-  array['on-sale']::text[], 'MDV-W-004', '/images/products/womens/women-10.jpg', true,
-  '2026-08-30T09:00:00Z'
+   stock, stock_status, colors, sizes, rating, review_count, tags, sku, specifications, featured, thumbnail_url, active, created_at)
+select 'yoobao-300w-portable-power-station', 'Yoobao Portable Power Station (300W / 72,000mAh)', 'A compact, carry-handle portable power station designed for home and office backup, capable of powering laptops, fans, Wi-Fi routers, and small appliances during outages.', array['Built-in LED flashlight']::text[],
+  (select id from public.brands where slug = 'yoobao'),
+  (select id from public.categories where slug = 'power-stations'),
+  285000, null, 8, 'in_stock',
+  '{}'::text[], '{}'::text[], null, coalesce(null, 0),
+  array['new']::text[], 'YB-EN300WLPD', coalesce('{"model":"EN300WLPD (300W Series)","capacity":"72,000mAh (~230Wh–266Wh)","outputPower":"300W Pure Sine Wave (220V AC)","ports":["Universal AC socket","USB-C PD fast charging (2-way)","QC 18W USB-A","DC 5.5 (12V) output"],"other":[{"label":"Extras","value":"Built-in LED flashlight"}]}'::jsonb, '{}'::jsonb),
+  false, '/images/products/yoobao-300w-portable-power-station.jpeg', true,
+  coalesce(null, now())
 on conflict (slug) do nothing;
 
 insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-10.jpg', 0, true
-from public.products where slug = 'high-waist-wide-leg-trousers'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-11.jpg', 1, false
-from public.products where slug = 'high-waist-wide-leg-trousers'
+select id, '/images/products/yoobao-300w-portable-power-station.jpeg', 0, true
+from public.products where slug = 'yoobao-300w-portable-power-station'
 on conflict do nothing;
 
 insert into public.products
   (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'satin-slip-skirt', 'Satin slip skirt', 'Bias-cut satin slip skirt with a soft sheen and an elastic back waist for an easy fit.', '{}'::text[],
-  (select id from public.brands where slug = 'pennyw'),
-  (select id from public.categories where slug = 'women'),
-  31000, null, 30, 'in_stock',
-  array['Champagne','Black']::text[], array['XS','S','M','L']::text[], 4.5, 18,
-  array['new']::text[], 'MDV-W-005', '/images/products/womens/women-12.jpg', true,
-  '2026-11-25T09:00:00Z'
+   stock, stock_status, colors, sizes, rating, review_count, tags, sku, specifications, featured, thumbnail_url, active, created_at)
+select 'sbaoh-300w-portable-power-station', 'SBAOH 300W Portable Power Station', 'A lightweight, ruggedized orange-and-grey lithium battery generator suited for camping, remote work, and emergency gadget charging.', array['Built-in LED flashlight']::text[],
+  (select id from public.brands where slug = 'sbaoh'),
+  (select id from public.categories where slug = 'power-stations'),
+  245000, null, 11, 'in_stock',
+  '{}'::text[], '{}'::text[], null, coalesce(null, 0),
+  array['best-seller']::text[], 'SB-P302', coalesce('{"model":"P302","capacity":"296Wh / 80,000mAh Lithium-ion","outputPower":"300W Pure Sine Wave AC","batteryType":"Lithium-ion","ports":["2× AC sockets","USB-C PD 100W","QC 3.0 18W USB-A","2× 10W USB-A","4× 12V/10A DC barrel ports","12V car socket (240W max DC output)"],"other":[{"label":"Extras","value":"Built-in LED flashlight"}]}'::jsonb, '{}'::jsonb),
+  false, '/images/products/sbaoh-300w-portable-power-station.jpeg', true,
+  coalesce(null, now())
 on conflict (slug) do nothing;
 
 insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-12.jpg', 0, true
-from public.products where slug = 'satin-slip-skirt'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-13.jpg', 1, false
-from public.products where slug = 'satin-slip-skirt'
+select id, '/images/products/sbaoh-300w-portable-power-station.jpeg', 0, true
+from public.products where slug = 'sbaoh-300w-portable-power-station'
 on conflict do nothing;
 
 insert into public.products
   (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'oversized-graphic-tee', 'Oversized graphic tee', 'Boxy oversized tee with a tonal front print. Heavyweight jersey that keeps its shape.', '{}'::text[],
-  (select id from public.brands where slug = 'vanfaba'),
-  (select id from public.categories where slug = 'women'),
-  15500, 19500, 60, 'in_stock',
-  array['White','Grey']::text[], array['S','M','L','XL','XXL']::text[], 4.3, 67,
-  array['on-sale','trending']::text[], 'MDV-W-006', '/images/products/womens/women-14.jpg', true,
-  '2026-07-14T09:00:00Z'
+   stock, stock_status, colors, sizes, rating, review_count, tags, sku, specifications, featured, thumbnail_url, active, created_at)
+select 'itel-energy-power-go-pro', 'itel Energy Power Go Pro Portable Power Station', 'An ultra-portable, handbag-style power station (winner of the 2026 German Design Award) tailored for students, remote workers, and everyday device charging.', array['Lightweight ~3.5 kg build','Solar-ready input']::text[],
+  (select id from public.brands where slug = 'itel'),
+  (select id from public.categories where slug = 'power-stations'),
+  145000, null, 20, 'in_stock',
+  '{}'::text[], '{}'::text[], null, coalesce(null, 0),
+  array['best-seller','featured']::text[], 'IT-IESS-320ACT', coalesce('{"model":"IESS-320ACT","capacity":"100,000mAh / 320Wh LiFePO4","outputPower":"200W AC (220V/50Hz) + 133W DC output","batteryType":"LiFePO4","ports":["Universal AC outlet","USB-C up to 100W fast charging","Multiple USB-A/DC ports"],"inputs":["Solar-ready input"],"weight":"~3.5 kg"}'::jsonb, '{}'::jsonb),
+  true, '/images/products/itel-energy-power-go-pro.jpeg', true,
+  coalesce(null, now())
 on conflict (slug) do nothing;
 
 insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-14.jpg', 0, true
-from public.products where slug = 'oversized-graphic-tee'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-23.jpg', 1, false
-from public.products where slug = 'oversized-graphic-tee'
+select id, '/images/products/itel-energy-power-go-pro.jpeg', 0, true
+from public.products where slug = 'itel-energy-power-go-pro'
 on conflict do nothing;
 
 insert into public.products
   (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'pleated-a-line-dress', 'Pleated A-line dress', 'Occasion-ready pleated dress with a defined waist and a fluid A-line skirt.', '{}'::text[],
-  (select id from public.brands where slug = 'carolin'),
-  (select id from public.categories where slug = 'women'),
-  55000, null, 8, 'in_stock',
-  array['Wine','Navy']::text[], array['S','M','L']::text[], 4.9, 29,
-  array['featured']::text[], 'MDV-W-007', '/images/products/womens/women-102.jpg', true,
-  '2026-10-11T09:00:00Z'
+   stock, stock_status, colors, sizes, rating, review_count, tags, sku, specifications, featured, thumbnail_url, active, created_at)
+select 'itel-energy-power-go-standard-edition', 'itel Energy Power Go Portable Power Station (130W)', 'A compact, budget-friendly DC power hub for laptops, phones, Starlink Mini, and routers — high-wattage USB-C and DC outputs without an AC wall socket.', array['Digital battery display','Built-in LED light','Compact carry strap']::text[],
+  (select id from public.brands where slug = 'itel'),
+  (select id from public.categories where slug = 'power-stations'),
+  87650, null, 25, 'in_stock',
+  '{}'::text[], '{}'::text[], null, coalesce(null, 0),
+  array['new']::text[], 'IT-IESS-320T', coalesce('{"model":"IESS-320T","capacity":"100,000mAh / 320Wh LiFePO4 (6,000+ cycles)","outputPower":"130W max total output (DC-focused)","batteryType":"LiFePO4","ports":["100W two-way USB-C PD","USB-A","DC outputs"],"inputs":["Solar charging compatible"]}'::jsonb, '{}'::jsonb),
+  false, '/images/products/itel-energy-power-go-standard-edition.jpeg', true,
+  coalesce(null, now())
 on conflict (slug) do nothing;
 
 insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-102.jpg', 0, true
-from public.products where slug = 'pleated-a-line-dress'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-103.jpg', 1, false
-from public.products where slug = 'pleated-a-line-dress'
+select id, '/images/products/itel-energy-power-go-standard-edition.jpeg', 0, true
+from public.products where slug = 'itel-energy-power-go-standard-edition'
 on conflict do nothing;
 
 insert into public.products
   (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'cropped-denim-jacket', 'Cropped denim jacket', 'Washed-denim cropped jacket with a boxy fit and matte buttons.', '{}'::text[],
-  (select id from public.brands where slug = 'anvouge'),
-  (select id from public.categories where slug = 'women'),
-  48000, 58000, 14, 'in_stock',
-  array['Mid wash']::text[], array['S','M','L']::text[], 4.6, 33,
-  array['on-sale']::text[], 'MDV-W-008', '/images/products/womens/women-104.jpg', true,
-  '2026-09-02T09:00:00Z'
+   stock, stock_status, colors, sizes, rating, review_count, tags, sku, specifications, featured, thumbnail_url, active, created_at)
+select 'oraimo-powerjet-801-80-000mah-power-station', 'oraimo PowerJet 801 80,000mAh 230W Fast Power Bank', 'A heavy-duty, desk-sized DC power bank engineered specifically to fast-charge two laptops simultaneously alongside phones and tablets without inverter power loss.', array['Smart LED screen showing real-time wattage','Built-in emergency light']::text[],
+  (select id from public.brands where slug = 'oraimo'),
+  (select id from public.categories where slug = 'power-stations'),
+  165900, null, 18, 'in_stock',
+  '{}'::text[], '{}'::text[], null, coalesce(null, 0),
+  array['new']::text[], 'OR-OPB-780SQ', coalesce('{"model":"OPB-780SQ","capacity":"80,000mAh (~296Wh)","outputPower":"230W max combined output","ports":["Dual 100W USB-C PD ports","Multiple USB-A fast-charging ports"],"other":[{"label":"Extras","value":"Smart LED wattage display, emergency light"}]}'::jsonb, '{}'::jsonb),
+  false, '/images/products/oraimo-powerjet-801-80-000mah-power-station.jpeg', true,
+  coalesce(null, now())
 on conflict (slug) do nothing;
 
 insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-104.jpg', 0, true
-from public.products where slug = 'cropped-denim-jacket'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-111.jpg', 1, false
-from public.products where slug = 'cropped-denim-jacket'
+select id, '/images/products/oraimo-powerjet-801-80-000mah-power-station.jpeg', 0, true
+from public.products where slug = 'oraimo-powerjet-801-80-000mah-power-station'
 on conflict do nothing;
 
 insert into public.products
   (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'knit-co-ord-set', 'Knit co-ord set', 'Two-piece knit set — relaxed cardigan and matching wide-leg knit trousers.', '{}'::text[],
-  (select id from public.brands where slug = 'sopify'),
-  (select id from public.categories where slug = 'women'),
-  62000, null, 9, 'in_stock',
-  array['Oat','Charcoal']::text[], array['S','M','L']::text[], 4.8, 41,
-  array['best-seller','featured']::text[], 'MDV-W-009', '/images/products/womens/women-112.jpg', true,
-  '2026-10-28T09:00:00Z'
+   stock, stock_status, colors, sizes, rating, review_count, tags, sku, specifications, featured, thumbnail_url, active, created_at)
+select 'duravolt-150w-solar-power-station', 'Duravolt 150W Portable Solar Power Station', 'An entry-level, all-in-one solar lighting and small device backup kit tailored for lighting rooms, charging phones, and powering small DC fans or routers.', array['Includes portable LED light bulbs','Carry handle']::text[],
+  (select id from public.brands where slug = 'duravolt'),
+  (select id from public.categories where slug = 'power-stations'),
+  72360, null, 22, 'in_stock',
+  '{}'::text[], '{}'::text[], null, coalesce(null, 0),
+  '{}'::text[], 'DV-DSPP-150', coalesce('{"model":"DSPP-150 (30N2)","outputPower":"150W AC/DC output","batteryType":"Built-in 12V rechargeable battery","ports":["AC socket","USB charging ports"],"inputs":["AC wall charging","Solar panel charging"],"accessories":["Portable LED light bulbs"]}'::jsonb, '{}'::jsonb),
+  false, '/images/products/duravolt-150w-solar-power-station.jpeg', true,
+  coalesce(null, now())
 on conflict (slug) do nothing;
 
 insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-112.jpg', 0, true
-from public.products where slug = 'knit-co-ord-set'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-123.jpg', 1, false
-from public.products where slug = 'knit-co-ord-set'
+select id, '/images/products/duravolt-150w-solar-power-station.jpeg', 0, true
+from public.products where slug = 'duravolt-150w-solar-power-station'
 on conflict do nothing;
 
 insert into public.products
   (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'floral-chiffon-blouse', 'Floral chiffon blouse', 'Lightweight chiffon blouse in a muted floral print with a soft V neckline.', '{}'::text[],
-  (select id from public.brands where slug = 'cheryl'),
-  (select id from public.categories where slug = 'women'),
-  27500, null, 22, 'in_stock',
-  array['Floral']::text[], array['XS','S','M','L']::text[], 4.2, 15,
-  array['new']::text[], 'MDV-W-010', '/images/products/womens/women-124.jpg', true,
-  '2026-11-30T09:00:00Z'
+   stock, stock_status, colors, sizes, rating, review_count, tags, sku, specifications, featured, thumbnail_url, active, created_at)
+select 'colasolar-cola-1000-pro-solar-power-generator', 'Colasolar Cola 1000 PRO Solar Power Generator', 'A horizontal white, green, and orange portable solar generator built for silent indoor power backup and direct solar panel charging. Also available bundled with a 200W–300W solar panel for ₦390,000.', '{}'::text[],
+  (select id from public.brands where slug = 'colasolar'),
+  (select id from public.categories where slug = 'power-stations'),
+  310000, null, 7, 'in_stock',
+  '{}'::text[], '{}'::text[], null, coalesce(null, 0),
+  array['new']::text[], 'CS-COLA-1000-PRO', coalesce('{"model":"Cola 1000 PRO","capacity":"1000Wh (1kWh / 314Ah) LiFePO4 battery","outputPower":"300W Pure Sine Wave AC (220V)","batteryType":"LiFePO4","ports":["Dual universal AC sockets","USB/DC outputs"],"inputs":["PV solar input (12–40V)"],"other":[{"label":"Cooling","value":"Built-in cooling vents"},{"label":"Bundle option","value":"₦390,000 with a 200W–300W solar panel"}]}'::jsonb, '{}'::jsonb),
+  false, '/images/products/colasolar-cola-1000-pro-solar-power-generator.jpeg', true,
+  coalesce(null, now())
 on conflict (slug) do nothing;
 
 insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-124.jpg', 0, true
-from public.products where slug = 'floral-chiffon-blouse'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-131.jpg', 1, false
-from public.products where slug = 'floral-chiffon-blouse'
+select id, '/images/products/colasolar-cola-1000-pro-solar-power-generator.jpeg', 0, true
+from public.products where slug = 'colasolar-cola-1000-pro-solar-power-generator'
 on conflict do nothing;
 
 insert into public.products
   (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'structured-blazer', 'Structured blazer', 'Single-breasted blazer with light shoulder structure and a clean, tailored line.', '{}'::text[],
-  (select id from public.brands where slug = 'shangxi'),
-  (select id from public.categories where slug = 'women'),
-  72000, 85000, 6, 'low_stock',
-  array['Black','Camel']::text[], array['S','M','L','XL']::text[], 4.7, 26,
-  array['on-sale']::text[], 'MDV-W-011', '/images/products/womens/women-132.jpg', true,
-  '2026-08-19T09:00:00Z'
+   stock, stock_status, colors, sizes, rating, review_count, tags, sku, specifications, featured, thumbnail_url, active, created_at)
+select 'ratel-rp300-power-station', 'Ratel RP300 Power Station', 'An entry-level, lightweight portable power station engineered for personal electronics and basic on-the-go backup without the bulk of heavy generators.', array['Includes a free solar panel and accessories','Digital LCD/LED status display']::text[],
+  (select id from public.brands where slug = 'ratel'),
+  (select id from public.categories where slug = 'power-stations'),
+  174275, null, 25, 'in_stock',
+  '{}'::text[], '{}'::text[], null, coalesce(null, 0),
+  array['best-seller']::text[], 'RT-RP300', coalesce('{"model":"RP300","capacity":"300Wh","outputPower":"300W Pure Sine Wave inverter","batteryType":"LiFePO4","ports":["Dedicated AC outlet","High-speed USB-A and USB-C","12V/10A DC output"],"accessories":["Free solar panel","Accessories"]}'::jsonb, '{}'::jsonb),
+  false, '/images/products/ratel-rp300-power-station.jpeg', true,
+  coalesce(null, now())
 on conflict (slug) do nothing;
 
 insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-132.jpg', 0, true
-from public.products where slug = 'structured-blazer'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-133.jpg', 1, false
-from public.products where slug = 'structured-blazer'
+select id, '/images/products/ratel-rp300-power-station.jpeg', 0, true
+from public.products where slug = 'ratel-rp300-power-station'
 on conflict do nothing;
 
 insert into public.products
   (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'everyday-jersey-maxi-dress', 'Everyday jersey maxi dress', 'Soft-stretch jersey maxi — pull-on ease with a flattering drape.', '{}'::text[],
-  (select id from public.brands where slug = 'ecomife'),
-  (select id from public.categories where slug = 'women'),
-  33500, null, 19, 'in_stock',
-  array['Olive','Black']::text[], array['S','M','L','XL']::text[], 4.5, 22,
-  '{}'::text[], 'MDV-W-012', '/images/products/womens/women-162.jpg', true,
-  '2026-10-05T09:00:00Z'
+   stock, stock_status, colors, sizes, rating, review_count, tags, sku, specifications, featured, thumbnail_url, active, created_at)
+select 'ratel-rp600-power-station', 'Ratel RP600 Power Station', 'A compact home and office backup power companion tailored for students and remote workers to run essential devices during grid blackouts.', array['Includes a free solar panel and accessories','Real-time LCD load/battery display']::text[],
+  (select id from public.brands where slug = 'ratel'),
+  (select id from public.categories where slug = 'power-stations'),
+  226250, null, 25, 'in_stock',
+  '{}'::text[], '{}'::text[], null, coalesce(null, 0),
+  array['best-seller','featured']::text[], 'RT-RP600', coalesce('{"model":"RP600","capacity":"256Wh","outputPower":"600W max Pure Sine Wave inverter","batteryType":"LiFePO4","ports":["Dual AC sockets","Multiple USB-A and USB-C ports","12V/10A DC car port"],"accessories":["Free solar panel","Accessories"],"other":[{"label":"Protection","value":"Smart cooling fan, overload circuit protection"}]}'::jsonb, '{}'::jsonb),
+  true, '/images/products/ratel-rp600-power-station.jpeg', true,
+  coalesce(null, now())
 on conflict (slug) do nothing;
 
 insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-162.jpg', 0, true
-from public.products where slug = 'everyday-jersey-maxi-dress'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-167.jpg', 1, false
-from public.products where slug = 'everyday-jersey-maxi-dress'
+select id, '/images/products/ratel-rp600-power-station.jpeg', 0, true
+from public.products where slug = 'ratel-rp600-power-station'
 on conflict do nothing;
 
 insert into public.products
   (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'sleeveless-satin-cami', 'Sleeveless satin cami', 'Clean-cut satin camisole — a layering essential with adjustable straps.', '{}'::text[],
-  (select id from public.brands where slug = 'pennyw'),
-  (select id from public.categories where slug = 'women'),
-  16800, null, 48, 'in_stock',
-  array['Champagne','Black','White']::text[], array['XS','S','M','L']::text[], 4.4, 31,
-  '{}'::text[], 'MDV-W-013', '/images/products/womens/women-168.jpg', true,
-  '2026-09-22T09:00:00Z'
+   stock, stock_status, colors, sizes, rating, review_count, tags, sku, specifications, featured, thumbnail_url, active, created_at)
+select 'ratel-base-external-solar-panel-10w', 'Ratel Base External Solar Panel 10W', 'An external photovoltaic solar charging panel designed to recharge Ratel portable power stations and small solar devices off-grid.', '{}'::text[],
+  (select id from public.brands where slug = 'ratel'),
+  (select id from public.categories where slug = 'solar-charging'),
+  11500, null, 25, 'in_stock',
+  '{}'::text[], '{}'::text[], null, coalesce(null, 0),
+  '{}'::text[], 'RT-PANEL-10W', coalesce('{"model":"Base 10W","outputPower":"10W (portable configuration)","other":[{"label":"Compatibility","value":"Ratel portable power stations and solar generators"}]}'::jsonb, '{}'::jsonb),
+  false, '/images/products/ratel-base-external-solar-panel.jpeg', true,
+  coalesce(null, now())
 on conflict (slug) do nothing;
 
 insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-168.jpg', 0, true
-from public.products where slug = 'sleeveless-satin-cami'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-171.jpg', 1, false
-from public.products where slug = 'sleeveless-satin-cami'
+select id, '/images/products/ratel-base-external-solar-panel.jpeg', 0, true
+from public.products where slug = 'ratel-base-external-solar-panel-10w'
 on conflict do nothing;
 
 insert into public.products
   (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'tie-front-midi-skirt', 'Tie-front midi skirt', 'High-rise midi skirt with a tie-front detail and side pockets.', '{}'::text[],
-  (select id from public.brands where slug = 'vanfaba'),
-  (select id from public.categories where slug = 'women'),
-  28900, 34000, 16, 'in_stock',
-  array['Khaki','Black']::text[], array['S','M','L']::text[], 4.3, 12,
-  array['on-sale']::text[], 'MDV-W-014', '/images/products/womens/women-172.jpg', true,
-  '2026-08-08T09:00:00Z'
+   stock, stock_status, colors, sizes, rating, review_count, tags, sku, specifications, featured, thumbnail_url, active, created_at)
+select 'ratel-base-external-solar-panel-rp60w', 'Ratel Base External Solar Panel RP60W', 'An external photovoltaic solar charging panel designed to recharge Ratel portable power stations and small solar devices off-grid.', '{}'::text[],
+  (select id from public.brands where slug = 'ratel'),
+  (select id from public.categories where slug = 'solar-charging'),
+  62000, null, 25, 'in_stock',
+  '{}'::text[], '{}'::text[], null, coalesce(null, 0),
+  array['new']::text[], 'RT-PANEL-RP60W', coalesce('{"model":"RP60W","outputPower":"60W (RP60W configuration)","other":[{"label":"Compatibility","value":"Ratel portable power stations and solar generators"}]}'::jsonb, '{}'::jsonb),
+  false, '/images/products/ratel-base-external-solar-panel.jpeg', true,
+  coalesce(null, now())
 on conflict (slug) do nothing;
 
 insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-172.jpg', 0, true
-from public.products where slug = 'tie-front-midi-skirt'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-177.jpg', 1, false
-from public.products where slug = 'tie-front-midi-skirt'
+select id, '/images/products/ratel-base-external-solar-panel.jpeg', 0, true
+from public.products where slug = 'ratel-base-external-solar-panel-rp60w'
 on conflict do nothing;
 
 insert into public.products
   (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'oxford-button-down-shirt', 'Oxford button-down shirt', 'Crisp cotton-oxford shirt with a button-down collar — office-ready, weekend-easy.', array['100% cotton oxford','Regular fit','Chest pocket']::text[],
-  (select id from public.brands where slug = 'anvouge'),
-  (select id from public.categories where slug = 'men'),
-  32000, null, 35, 'in_stock',
-  array['White','Sky','Navy']::text[], array['S','M','L','XL','XXL']::text[], 4.7, 58,
-  array['best-seller']::text[], 'MDV-M-001', '/images/products/mens/men-1.jpg', true,
-  '2026-09-10T09:00:00Z'
+   stock, stock_status, colors, sizes, rating, review_count, tags, sku, specifications, featured, thumbnail_url, active, created_at)
+select 'ratel-power-inverter-socket-rpi-250', 'Ratel Power Inverter Socket RPi 250', 'A compact vehicle power inverter that plugs into a standard car cigarette lighter socket (12V DC) to provide household AC power and USB charging on the road — ideal for charging laptops, phones and small electronics inside cars, buses or trucks.', '{}'::text[],
+  (select id from public.brands where slug = 'ratel'),
+  (select id from public.categories where slug = 'solar-charging'),
+  29500, null, 25, 'in_stock',
+  '{}'::text[], '{}'::text[], null, coalesce(null, 0),
+  '{}'::text[], 'RT-RPI-250', coalesce('{"model":"RPi 250","outputPower":"250W max AC output — converts DC vehicle battery power to stable AC","ports":["1× standard 3-pin AC plug","Dual smart USB charging slots"],"other":[{"label":"Thermal","value":"Built-in thermal heat management"}]}'::jsonb, '{}'::jsonb),
+  false, '/images/products/ratel-power-inverter-socket-rpi-250.jpeg', true,
+  coalesce(null, now())
 on conflict (slug) do nothing;
 
 insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/mens/men-1.jpg', 0, true
-from public.products where slug = 'oxford-button-down-shirt'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/mens/men-2.jpg', 1, false
-from public.products where slug = 'oxford-button-down-shirt'
+select id, '/images/products/ratel-power-inverter-socket-rpi-250.jpeg', 0, true
+from public.products where slug = 'ratel-power-inverter-socket-rpi-250'
 on conflict do nothing;
 
 insert into public.products
   (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'heavyweight-crewneck-tee', 'Heavyweight crewneck tee', 'Dense 220gsm jersey tee with a structured shoulder line.', '{}'::text[],
-  (select id from public.brands where slug = 'vanfaba'),
-  (select id from public.categories where slug = 'men'),
-  14500, 18000, 80, 'in_stock',
-  array['Black','White','Forest']::text[], array['S','M','L','XL','XXL']::text[], 4.5, 74,
-  array['on-sale','trending']::text[], 'MDV-M-002', '/images/products/mens/men-3.jpg', true,
-  '2026-07-30T09:00:00Z'
+   stock, stock_status, colors, sizes, rating, review_count, tags, sku, specifications, featured, thumbnail_url, active, created_at)
+select 'ratel-power-inverter-socket-rpi-500', 'Ratel Power Inverter Socket RPi 500', 'A compact vehicle power inverter that plugs into a standard car cigarette lighter socket (12V DC) to provide household AC power and USB charging on the road — a higher-capacity variant for larger vehicles and loads.', '{}'::text[],
+  (select id from public.brands where slug = 'ratel'),
+  (select id from public.categories where slug = 'solar-charging'),
+  40000, null, 25, 'in_stock',
+  '{}'::text[], '{}'::text[], null, coalesce(null, 0),
+  array['new']::text[], 'RT-RPI-500', coalesce('{"model":"RPi 500","outputPower":"500W max AC output — higher-capacity variant","ports":["Standard 3-pin AC plug","Dual smart USB charging slots"],"other":[{"label":"Thermal","value":"Built-in thermal heat management"}]}'::jsonb, '{}'::jsonb),
+  false, '/images/products/ratel-power-inverter-socket-rpi-500.jpeg', true,
+  coalesce(null, now())
 on conflict (slug) do nothing;
 
 insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/mens/men-3.jpg', 0, true
-from public.products where slug = 'heavyweight-crewneck-tee'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/mens/men-5.jpg', 1, false
-from public.products where slug = 'heavyweight-crewneck-tee'
+select id, '/images/products/ratel-power-inverter-socket-rpi-500.jpeg', 0, true
+from public.products where slug = 'ratel-power-inverter-socket-rpi-500'
 on conflict do nothing;
 
 insert into public.products
   (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'slim-chino-trousers', 'Slim chino trousers', 'Stretch-cotton chinos in a modern slim cut — sharp without squeezing.', '{}'::text[],
-  (select id from public.brands where slug = 'shangxi'),
-  (select id from public.categories where slug = 'men'),
-  35500, null, 27, 'in_stock',
-  array['Khaki','Navy','Black']::text[], array['30','32','34','36','38']::text[], 4.6, 39,
-  '{}'::text[], 'MDV-M-003', '/images/products/mens/men-7.jpg', true,
-  '2026-10-15T09:00:00Z'
+   stock, stock_status, colors, sizes, rating, review_count, tags, sku, specifications, featured, thumbnail_url, active, created_at)
+select 'ratel-movable-hanging-light', 'Ratel Movable Hanging Light', 'A portable, rechargeable emergency LED lamp built to replace candles and fuel lanterns in homes, shops and workspaces. A hook attachment lets it hang from ceilings or be carried by hand.', '{}'::text[],
+  (select id from public.brands where slug = 'ratel'),
+  (select id from public.categories where slug = 'accessories'),
+  10500, null, 25, 'in_stock',
+  '{}'::text[], '{}'::text[], null, coalesce(null, 0),
+  '{}'::text[], 'RT-HANG-4W', coalesce('{"model":"4W / Rechargeable LED","outputPower":"4W ultra-bright energy-efficient LED modules","ports":["USB charging input"],"other":[{"label":"Mounting","value":"Integrated durable hook for hands-free hanging"}]}'::jsonb, '{}'::jsonb),
+  false, '/images/products/ratel-movable-hanging-light-4w.jpeg', true,
+  coalesce(null, now())
 on conflict (slug) do nothing;
 
 insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/mens/men-7.jpg', 0, true
-from public.products where slug = 'slim-chino-trousers'
+select id, '/images/products/ratel-movable-hanging-light-4w.jpeg', 0, true
+from public.products where slug = 'ratel-movable-hanging-light'
 on conflict do nothing;
 
 insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/mens/men-8.jpg', 1, false
-from public.products where slug = 'slim-chino-trousers'
+select id, '/images/products/ratel-movable-hanging-light.jpeg', 1, false
+from public.products where slug = 'ratel-movable-hanging-light'
 on conflict do nothing;
 
 insert into public.products
   (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'relaxed-linen-shirt', 'Relaxed linen shirt', 'Breezy linen-blend shirt with a camp collar — made for Lagos heat.', '{}'::text[],
-  (select id from public.brands where slug = 'ecomife'),
-  (select id from public.categories where slug = 'men'),
-  29500, null, 21, 'in_stock',
-  array['White','Sage']::text[], array['S','M','L','XL']::text[], 4.4, 19,
-  array['new']::text[], 'MDV-M-004', '/images/products/mens/men-9.jpg', true,
-  '2026-11-28T09:00:00Z'
+   stock, stock_status, colors, sizes, rating, review_count, tags, sku, specifications, featured, thumbnail_url, active, created_at)
+select 'ratel-smart-sensor-lights-5-pack-1w', 'Ratel Smart Sensor Lights (5-Pack — 1W)', 'Compact, square wireless LED night lights with built-in motion sensors — stick onto walls, staircases, hallways and closets for automatic hands-free lighting. Five 1W units per pack.', '{}'::text[],
+  (select id from public.brands where slug = 'ratel'),
+  (select id from public.categories where slug = 'accessories'),
+  19000, null, 25, 'in_stock',
+  '{}'::text[], '{}'::text[], null, coalesce(null, 0),
+  '{}'::text[], 'RT-SENSOR-1WX5', coalesce('{"model":"1W × 5","outputPower":"1W LED per unit","other":[{"label":"Sensor","value":"Built-in PIR motion detection"},{"label":"Mounting","value":"Adhesive/magnetic wall-mount backing"},{"label":"Battery","value":"USB rechargeable battery"}]}'::jsonb, '{}'::jsonb),
+  false, '/images/products/ratel-smart-sensor-lights-5-pack-bundle.jpeg', true,
+  coalesce(null, now())
 on conflict (slug) do nothing;
 
 insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/mens/men-9.jpg', 0, true
-from public.products where slug = 'relaxed-linen-shirt'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/mens/men-11.jpg', 1, false
-from public.products where slug = 'relaxed-linen-shirt'
+select id, '/images/products/ratel-smart-sensor-lights-5-pack-bundle.jpeg', 0, true
+from public.products where slug = 'ratel-smart-sensor-lights-5-pack-1w'
 on conflict do nothing;
 
 insert into public.products
   (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'quarter-zip-knit-polo', 'Quarter-zip knit polo', 'Fine-gauge knit polo with a quarter zip — smart-casual sorted.', '{}'::text[],
-  (select id from public.brands where slug = 'carolin'),
-  (select id from public.categories where slug = 'men'),
-  44000, 52000, 11, 'in_stock',
-  array['Navy','Stone']::text[], array['M','L','XL','XXL']::text[], 4.8, 27,
-  array['on-sale','featured']::text[], 'MDV-M-005', '/images/products/mens/men-12.jpg', true,
-  '2026-09-25T09:00:00Z'
+   stock, stock_status, colors, sizes, rating, review_count, tags, sku, specifications, featured, thumbnail_url, active, created_at)
+select 'ratel-smart-sensor-lights-5-pack-2w', 'Ratel Smart Sensor Lights (5-Pack — 2W)', 'Compact, square wireless LED night lights with built-in motion sensors — stick onto walls, staircases, hallways and closets for automatic hands-free lighting. Five 2W units per pack.', '{}'::text[],
+  (select id from public.brands where slug = 'ratel'),
+  (select id from public.categories where slug = 'accessories'),
+  37500, null, 25, 'in_stock',
+  '{}'::text[], '{}'::text[], null, coalesce(null, 0),
+  '{}'::text[], 'RT-SENSOR-2WX5', coalesce('{"model":"2W × 5","outputPower":"2W LED per unit","other":[{"label":"Sensor","value":"Built-in PIR motion detection"},{"label":"Mounting","value":"Adhesive/magnetic wall-mount backing"},{"label":"Battery","value":"USB rechargeable battery"}]}'::jsonb, '{}'::jsonb),
+  false, '/images/products/ratel-smart-sensor-lights-5-pack-bundle.jpeg', true,
+  coalesce(null, now())
 on conflict (slug) do nothing;
 
 insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/mens/men-12.jpg', 0, true
-from public.products where slug = 'quarter-zip-knit-polo'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/mens/men-13.jpg', 1, false
-from public.products where slug = 'quarter-zip-knit-polo'
+select id, '/images/products/ratel-smart-sensor-lights-5-pack-bundle.jpeg', 0, true
+from public.products where slug = 'ratel-smart-sensor-lights-5-pack-2w'
 on conflict do nothing;
 
 insert into public.products
   (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'tailored-two-piece-suit', 'Tailored two-piece suit', 'Half-canvassed two-piece suit in a breathable wool blend. Trousers come unhemmed for a perfect finish.', '{}'::text[],
-  (select id from public.brands where slug = 'shangxi'),
-  (select id from public.categories where slug = 'men'),
-  145000, null, 5, 'low_stock',
-  array['Charcoal','Navy']::text[], array['46','48','50','52']::text[], 4.9, 14,
-  array['featured']::text[], 'MDV-M-006', '/images/products/mens/men-14.jpg', true,
-  '2026-08-21T09:00:00Z'
+   stock, stock_status, colors, sizes, rating, review_count, tags, sku, specifications, featured, thumbnail_url, active, created_at)
+select 'colasolar-1000-plus-solar-generator', 'Colasolar 1000 Plus All-in-One Solar Generator', 'A compact vertical green-and-white all-in-one solar power station designed for home and small office backup (fans, TVs, lighting, and laptops).', '{}'::text[],
+  (select id from public.brands where slug = 'colasolar'),
+  (select id from public.categories where slug = 'power-stations'),
+  0, null, 0, 'out_of_stock',
+  '{}'::text[], '{}'::text[], null, coalesce(null, 0),
+  '{}'::text[], 'CS-COLA-1000-PLUS', coalesce('{"model":"Cola 1000 Plus (500W / 1kWh)","capacity":"1000Wh (1kWh / ~314Ah) LiFePO4 (up to 8,000 cycles)","outputPower":"500W Pure Sine Wave AC","batteryType":"LiFePO4","ports":["AC outlets"],"other":[{"label":"Controller","value":"Integrated solar charge controller"},{"label":"Display","value":"Digital status display"},{"label":"Protection","value":"Overload and short-circuit protection"}]}'::jsonb, '{}'::jsonb),
+  false, '/images/products/colasolar-1000-plus-solar-generator-green-white-vertical-unit.jpeg', false,
+  coalesce(null, now())
 on conflict (slug) do nothing;
 
 insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/mens/men-14.jpg', 0, true
-from public.products where slug = 'tailored-two-piece-suit'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/mens/men-15.jpg', 1, false
-from public.products where slug = 'tailored-two-piece-suit'
+select id, '/images/products/colasolar-1000-plus-solar-generator-green-white-vertical-unit.jpeg', 0, true
+from public.products where slug = 'colasolar-1000-plus-solar-generator'
 on conflict do nothing;
 
 insert into public.products
   (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'essential-hoodie', 'Essential hoodie', 'Brushed-back fleece hoodie with a clean, logo-free front.', '{}'::text[],
-  (select id from public.brands where slug = 'sopify'),
-  (select id from public.categories where slug = 'men'),
-  38000, 45000, 33, 'in_stock',
-  array['Grey','Black','Oat']::text[], array['S','M','L','XL','XXL']::text[], 4.6, 49,
-  array['on-sale']::text[], 'MDV-M-007', '/images/products/mens/men-16.jpg', true,
-  '2026-07-22T09:00:00Z'
-on conflict (slug) do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/mens/men-16.jpg', 0, true
-from public.products where slug = 'essential-hoodie'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/mens/men-17.jpg', 1, false
-from public.products where slug = 'essential-hoodie'
-on conflict do nothing;
-
-insert into public.products
-  (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'straight-leg-denim-jeans', 'Straight-leg denim jeans', 'Rigid-denim straight leg in a mid wash — breaks in beautifully.', '{}'::text[],
-  (select id from public.brands where slug = 'anvouge'),
-  (select id from public.categories where slug = 'men'),
-  39500, null, 24, 'in_stock',
-  array['Mid wash','Indigo']::text[], array['30','32','34','36']::text[], 4.5, 36,
-  array['new']::text[], 'MDV-M-008', '/images/products/mens/men-18.jpg', true,
-  '2026-11-15T09:00:00Z'
-on conflict (slug) do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/mens/men-18.jpg', 0, true
-from public.products where slug = 'straight-leg-denim-jeans'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/mens/men-19.jpg', 1, false
-from public.products where slug = 'straight-leg-denim-jeans'
-on conflict do nothing;
-
-insert into public.products
-  (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'seamless-training-set', 'Seamless training set', 'Second-skin seamless set — sculpted support for training days.', '{}'::text[],
-  (select id from public.brands where slug = 'sopify'),
-  (select id from public.categories where slug = 'clothing'),
-  42000, null, 28, 'in_stock',
-  array['Slate','Berry']::text[], array['S','M','L']::text[], 4.6, 44,
-  array['trending']::text[], 'MDV-C-001', '/images/products/clothing/activewear-1.jpg', true,
-  '2026-10-20T09:00:00Z'
-on conflict (slug) do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/clothing/activewear-1.jpg', 0, true
-from public.products where slug = 'seamless-training-set'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/clothing/activewear-2.jpg', 1, false
-from public.products where slug = 'seamless-training-set'
-on conflict do nothing;
-
-insert into public.products
-  (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'high-rise-leggings', 'High-rise leggings', 'Squat-proof high-rise leggings with a hidden waistband pocket.', '{}'::text[],
-  (select id from public.brands where slug = 'ecomife'),
-  (select id from public.categories where slug = 'clothing'),
-  21500, 26000, 52, 'in_stock',
-  array['Black','Navy']::text[], array['XS','S','M','L','XL']::text[], 4.5, 63,
-  array['on-sale','best-seller']::text[], 'MDV-C-002', '/images/products/clothing/activewear-3.jpg', true,
-  '2026-08-14T09:00:00Z'
-on conflict (slug) do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/clothing/activewear-3.jpg', 0, true
-from public.products where slug = 'high-rise-leggings'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/clothing/activewear-4.jpg', 1, false
-from public.products where slug = 'high-rise-leggings'
-on conflict do nothing;
-
-insert into public.products
-  (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'lightweight-running-jacket', 'Lightweight running jacket', 'Water-resistant shell jacket that packs into its own pocket.', '{}'::text[],
-  (select id from public.brands where slug = 'panadoxn'),
-  (select id from public.categories where slug = 'clothing'),
-  49000, null, 13, 'in_stock',
-  array['Black','Lime']::text[], array['S','M','L','XL']::text[], 4.7, 17,
-  array['new']::text[], 'MDV-C-003', '/images/products/clothing/activewear-5.jpg', true,
-  '2026-11-22T09:00:00Z'
-on conflict (slug) do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/clothing/activewear-5.jpg', 0, true
-from public.products where slug = 'lightweight-running-jacket'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/clothing/activewear-6.jpg', 1, false
-from public.products where slug = 'lightweight-running-jacket'
-on conflict do nothing;
-
-insert into public.products
-  (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'ribbed-sports-bra', 'Ribbed sports bra', 'Medium-support ribbed sports bra with removable cups.', '{}'::text[],
-  (select id from public.brands where slug = 'sopify'),
-  (select id from public.categories where slug = 'clothing'),
-  17800, null, 37, 'in_stock',
-  array['Black','Mocha']::text[], array['XS','S','M','L']::text[], 4.4, 28,
-  '{}'::text[], 'MDV-C-004', '/images/products/clothing/activewear-7.jpg', true,
-  '2026-10-08T09:00:00Z'
-on conflict (slug) do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/clothing/activewear-7.jpg', 0, true
-from public.products where slug = 'ribbed-sports-bra'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/clothing/activewear-8.jpg', 1, false
-from public.products where slug = 'ribbed-sports-bra'
-on conflict do nothing;
-
-insert into public.products
-  (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'structured-top-handle-bag', 'Structured top-handle bag', 'Polished structured bag with a top handle and detachable shoulder strap.', '{}'::text[],
-  (select id from public.brands where slug = 'cheryl'),
-  (select id from public.categories where slug = 'bags'),
-  95000, 120000, 7, 'low_stock',
-  array['Black','Cream','Burgundy']::text[], '{}'::text[], 4.9, 45,
-  array['on-sale','featured','best-seller']::text[], 'MDV-B-001', '/images/products/bags/bag-10.png', true,
-  '2026-09-05T09:00:00Z'
-on conflict (slug) do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/bags/bag-10.png', 0, true
-from public.products where slug = 'structured-top-handle-bag'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/bags/bag-11.png', 1, false
-from public.products where slug = 'structured-top-handle-bag'
-on conflict do nothing;
-
-insert into public.products
-  (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'bamboo-handle-tote', 'Bamboo-handle tote', 'Signature bamboo-handle tote in smooth leather with a suede-lined interior.', '{}'::text[],
-  (select id from public.brands where slug = 'cheryl'),
-  (select id from public.categories where slug = 'bags'),
-  88000, null, 10, 'in_stock',
-  array['Ivory','Black','Burgundy']::text[], '{}'::text[], 4.8, 38,
-  array['featured']::text[], 'MDV-B-002', '/images/products/bags/bag-15.png', true,
-  '2026-10-01T09:00:00Z'
-on conflict (slug) do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/bags/bag-15.png', 0, true
-from public.products where slug = 'bamboo-handle-tote'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/bags/bag-16.png', 1, false
-from public.products where slug = 'bamboo-handle-tote'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/bags/bag-17.png', 2, false
-from public.products where slug = 'bamboo-handle-tote'
-on conflict do nothing;
-
-insert into public.products
-  (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'mini-crossbody-bag', 'Mini crossbody bag', 'Compact crossbody with a flap closure — fits phone, cards and keys.', '{}'::text[],
-  (select id from public.brands where slug = 'pennyw'),
-  (select id from public.categories where slug = 'bags'),
-  54000, null, 18, 'in_stock',
-  array['Tan','Black']::text[], '{}'::text[], 4.5, 24,
-  array['new']::text[], 'MDV-B-003', '/images/products/bags/bag-1.jpg', true,
-  '2026-11-18T09:00:00Z'
-on conflict (slug) do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/bags/bag-1.jpg', 0, true
-from public.products where slug = 'mini-crossbody-bag'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/bags/bag-2.jpg', 1, false
-from public.products where slug = 'mini-crossbody-bag'
-on conflict do nothing;
-
-insert into public.products
-  (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'everyday-shoulder-bag', 'Everyday shoulder bag', 'Slouchy shoulder bag with a magnetic closure and inner zip pocket.', '{}'::text[],
-  (select id from public.brands where slug = 'ecomife'),
-  (select id from public.categories where slug = 'bags'),
-  47500, 58000, 15, 'in_stock',
-  array['Chocolate','Black']::text[], '{}'::text[], 4.4, 19,
-  array['on-sale']::text[], 'MDV-B-004', '/images/products/bags/bag-3.jpg', true,
-  '2026-08-27T09:00:00Z'
-on conflict (slug) do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/bags/bag-3.jpg', 0, true
-from public.products where slug = 'everyday-shoulder-bag'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/bags/bag-4.jpg', 1, false
-from public.products where slug = 'everyday-shoulder-bag'
-on conflict do nothing;
-
-insert into public.products
-  (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'quilted-chain-bag', 'Quilted chain bag', 'Quilted evening bag with a convertible chain strap.', '{}'::text[],
-  (select id from public.brands where slug = 'carolin'),
-  (select id from public.categories where slug = 'bags'),
-  76000, null, 9, 'in_stock',
-  array['Black','Off-white']::text[], '{}'::text[], 4.7, 31,
-  array['trending']::text[], 'MDV-B-005', '/images/products/bags/bag-18.webp', true,
-  '2026-10-25T09:00:00Z'
-on conflict (slug) do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/bags/bag-18.webp', 0, true
-from public.products where slug = 'quilted-chain-bag'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/bags/bag-19.webp', 1, false
-from public.products where slug = 'quilted-chain-bag'
-on conflict do nothing;
-
-insert into public.products
-  (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'canvas-work-tote', 'Canvas work tote', 'Hard-wearing canvas tote with leather handles — fits a 14" laptop.', '{}'::text[],
-  (select id from public.brands where slug = 'vanfaba'),
-  (select id from public.categories where slug = 'bags'),
-  39000, null, 26, 'in_stock',
-  array['Natural','Black']::text[], '{}'::text[], 4.3, 16,
-  '{}'::text[], 'MDV-B-006', '/images/products/bags/bag-20.webp', true,
-  '2026-09-14T09:00:00Z'
-on conflict (slug) do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/bags/bag-20.webp', 0, true
-from public.products where slug = 'canvas-work-tote'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/bags/bag-21.webp', 1, false
-from public.products where slug = 'canvas-work-tote'
-on conflict do nothing;
-
-insert into public.products
-  (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'ribbed-crew-socks-3-pack', 'Ribbed crew socks 3-pack', 'Cushioned ribbed crew socks in a 3-pack of core neutrals.', '{}'::text[],
-  (select id from public.brands where slug = 'ecomife'),
-  (select id from public.categories where slug = 'shoes'),
-  8500, null, 90, 'in_stock',
-  array['Multi']::text[], array['S','M','L']::text[], 4.4, 52,
-  array['best-seller']::text[], 'MDV-S-001', '/images/products/shoes/sock-1.jpg', true,
-  '2026-09-08T09:00:00Z'
-on conflict (slug) do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/shoes/sock-1.jpg', 0, true
-from public.products where slug = 'ribbed-crew-socks-3-pack'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/shoes/sock-2.jpg', 1, false
-from public.products where slug = 'ribbed-crew-socks-3-pack'
-on conflict do nothing;
-
-insert into public.products
-  (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'everyday-ankle-socks-5-pack', 'Everyday ankle socks 5-pack', 'Breathable ankle socks with arch support — five pairs, one drawer sorted.', '{}'::text[],
-  (select id from public.brands where slug = 'ecomife'),
-  (select id from public.categories where slug = 'shoes'),
-  12000, 15000, 64, 'in_stock',
-  array['White','Black','Mixed']::text[], array['S','M','L']::text[], 4.5, 47,
-  array['on-sale']::text[], 'MDV-S-002', '/images/products/shoes/sock-3.jpg', true,
-  '2026-08-11T09:00:00Z'
-on conflict (slug) do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/shoes/sock-3.jpg', 0, true
-from public.products where slug = 'everyday-ankle-socks-5-pack'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/shoes/sock-4.jpg', 1, false
-from public.products where slug = 'everyday-ankle-socks-5-pack'
-on conflict do nothing;
-
-insert into public.products
-  (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'sport-performance-socks', 'Sport performance socks', 'Moisture-wicking performance socks with mesh ventilation zones.', '{}'::text[],
-  (select id from public.brands where slug = 'panadoxn'),
-  (select id from public.categories where slug = 'shoes'),
-  9800, null, 41, 'in_stock',
-  array['Black','Grey']::text[], array['M','L']::text[], 4.3, 20,
-  array['new']::text[], 'MDV-S-003', '/images/products/shoes/sock-5.jpg', true,
-  '2026-11-26T09:00:00Z'
-on conflict (slug) do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/shoes/sock-5.jpg', 0, true
-from public.products where slug = 'sport-performance-socks'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/shoes/sock-6.jpg', 1, false
-from public.products where slug = 'sport-performance-socks'
-on conflict do nothing;
-
-insert into public.products
-  (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'lounge-slipper-socks', 'Lounge slipper socks', 'Fleece-lined slipper socks with grippy soles for slow mornings.', '{}'::text[],
-  (select id from public.brands where slug = 'sopify'),
-  (select id from public.categories where slug = 'shoes'),
-  14000, null, 0, 'out_of_stock',
-  array['Oat','Grey']::text[], array['S','M','L']::text[], 4.6, 12,
-  '{}'::text[], 'MDV-S-004', '/images/products/shoes/sock-7.jpg', true,
-  '2026-07-19T09:00:00Z'
-on conflict (slug) do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/shoes/sock-7.jpg', 0, true
-from public.products where slug = 'lounge-slipper-socks'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/shoes/sock-8.jpg', 1, false
-from public.products where slug = 'lounge-slipper-socks'
-on conflict do nothing;
-
-insert into public.products
-  (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'limited-drop-utility-set', 'Limited drop: utility set', 'Pre-order piece — limited-run utility jacket and cargo set. Ships two weeks after order.', '{}'::text[],
-  (select id from public.brands where slug = 'panadoxn'),
-  (select id from public.categories where slug = 'bookings'),
-  68000, null, 20, 'preorder',
-  array['Olive']::text[], array['S','M','L','XL']::text[], 4.7, 9,
-  array['new','featured']::text[], 'MDV-K-001', '/images/products/bookings/activewear-9.jpg', true,
-  '2026-12-01T09:00:00Z'
-on conflict (slug) do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/bookings/activewear-9.jpg', 0, true
-from public.products where slug = 'limited-drop-utility-set'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/bookings/activewear-13.jpg', 1, false
-from public.products where slug = 'limited-drop-utility-set'
-on conflict do nothing;
-
-insert into public.products
-  (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'limited-drop-track-co-ord', 'Limited drop: track co-ord', 'Pre-order — capsule track co-ord in a heavyweight loopback knit.', '{}'::text[],
-  (select id from public.brands where slug = 'panadoxn'),
-  (select id from public.categories where slug = 'bookings'),
-  59000, 72000, 15, 'preorder',
-  array['Ecru']::text[], array['S','M','L']::text[], 4.8, 6,
-  array['on-sale']::text[], 'MDV-K-002', '/images/products/bookings/activewear-14.jpg', true,
-  '2026-12-03T09:00:00Z'
-on conflict (slug) do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/bookings/activewear-14.jpg', 0, true
-from public.products where slug = 'limited-drop-track-co-ord'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/bookings/activewear-15.jpg', 1, false
-from public.products where slug = 'limited-drop-track-co-ord'
-on conflict do nothing;
-
-insert into public.products
-  (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'gift-card-25000', 'Gift card — ₦25,000', 'A digital Modave gift card delivered by email — the easy answer when you cannot decide.', '{}'::text[],
+   stock, stock_status, colors, sizes, rating, review_count, tags, sku, specifications, featured, thumbnail_url, active, created_at)
+select 'librids-600w-portable-power-station', 'LIBRIDS 600W Portable Power Station', 'Portable power station. Specifications and pricing pending.', '{}'::text[],
   (select id from public.brands where slug = null),
-  (select id from public.categories where slug = 'uncategorized'),
-  25000, null, 999, 'in_stock',
-  '{}'::text[], '{}'::text[], 5, 8,
-  '{}'::text[], 'MDV-U-001', '/images/products/womens/women-181.jpg', true,
-  '2026-10-10T09:00:00Z'
+  (select id from public.categories where slug = 'power-stations'),
+  0, null, 0, 'out_of_stock',
+  '{}'::text[], '{}'::text[], null, coalesce(null, 0),
+  '{}'::text[], 'LB-600W', coalesce('{"outputPower":"600W"}'::jsonb, '{}'::jsonb),
+  false, '/images/products/librids-600w-portable-power-station.jpeg', false,
+  coalesce(null, now())
 on conflict (slug) do nothing;
 
 insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-181.jpg', 0, true
-from public.products where slug = 'gift-card-25000'
+select id, '/images/products/librids-600w-portable-power-station.jpeg', 0, true
+from public.products where slug = 'librids-600w-portable-power-station'
 on conflict do nothing;
 
 insert into public.products
   (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'silk-feel-scarf', 'Silk-feel scarf', 'Soft printed scarf — wear it at the neck, on a bag, or as a head wrap.', '{}'::text[],
-  (select id from public.brands where slug = 'cheryl'),
-  (select id from public.categories where slug = 'uncategorized'),
-  19500, 24000, 31, 'in_stock',
-  array['Print']::text[], '{}'::text[], 4.5, 14,
-  array['on-sale','new']::text[], 'MDV-U-002', '/images/products/womens/women-182.jpg', true,
-  '2026-11-10T09:00:00Z'
+   stock, stock_status, colors, sizes, rating, review_count, tags, sku, specifications, featured, thumbnail_url, active, created_at)
+select 'itel-energy-power-tank-all-in-one-ess', 'itel Energy Power Tank All-in-One ESS', 'All-in-one energy storage system. Specifications and pricing pending.', '{}'::text[],
+  (select id from public.brands where slug = 'itel'),
+  (select id from public.categories where slug = 'power-stations'),
+  0, null, 0, 'out_of_stock',
+  '{}'::text[], '{}'::text[], null, coalesce(null, 0),
+  '{}'::text[], 'IT-POWER-TANK-ESS', coalesce(null, '{}'::jsonb),
+  false, '/images/products/itel-energy-power-tank-all-in-one-ess.jpeg', false,
+  coalesce(null, now())
 on conflict (slug) do nothing;
 
 insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-182.jpg', 0, true
-from public.products where slug = 'silk-feel-scarf'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-183.jpg', 1, false
-from public.products where slug = 'silk-feel-scarf'
+select id, '/images/products/itel-energy-power-tank-all-in-one-ess.jpeg', 0, true
+from public.products where slug = 'itel-energy-power-tank-all-in-one-ess'
 on conflict do nothing;
 
 insert into public.products
   (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'minimal-card-holder', 'Minimal card holder', 'Slim leather card holder with four slots and a centre pocket.', '{}'::text[],
-  (select id from public.brands where slug = 'pennyw'),
-  (select id from public.categories where slug = 'uncategorized'),
-  22000, null, 23, 'in_stock',
-  array['Tan','Black']::text[], '{}'::text[], 4.6, 18,
-  '{}'::text[], 'MDV-U-003', '/images/products/womens/women-184.jpg', true,
-  '2026-10-18T09:00:00Z'
+   stock, stock_status, colors, sizes, rating, review_count, tags, sku, specifications, featured, thumbnail_url, active, created_at)
+select 'ratel-tripod-stand', 'Ratel Tripod Stand', 'A portable, foldable floor tripod and selfie stick designed for content creators, live streaming, video recording and photography. Price available on request.', '{}'::text[],
+  (select id from public.brands where slug = 'ratel'),
+  (select id from public.categories where slug = 'accessories'),
+  0, null, 0, 'out_of_stock',
+  '{}'::text[], '{}'::text[], null, coalesce(null, 0),
+  '{}'::text[], 'RT-TRIPOD-17', coalesce('{"other":[{"label":"Maximum height","value":"1.7m (170cm) extendable telescopic pole"},{"label":"Lighting","value":"Dual detachable mini LED ring fill lights"},{"label":"Design","value":"3-leg foldable base, 360° phone holder, Bluetooth shutter remote"}]}'::jsonb, '{}'::jsonb),
+  false, '/images/products/ratel-tripod-stand.jpeg', false,
+  coalesce(null, now())
 on conflict (slug) do nothing;
 
 insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-184.jpg', 0, true
-from public.products where slug = 'minimal-card-holder'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-185.jpg', 1, false
-from public.products where slug = 'minimal-card-holder'
-on conflict do nothing;
-
-insert into public.products
-  (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'canvas-tote-modave-print', 'Canvas tote — Modave print', 'Light canvas tote with the Modave wordmark — your everyday carry-all.', '{}'::text[],
-  (select id from public.brands where slug = null),
-  (select id from public.categories where slug = 'uncategorized'),
-  12500, null, 44, 'in_stock',
-  array['Natural']::text[], '{}'::text[], 4.2, 11,
-  '{}'::text[], 'MDV-U-004', '/images/products/womens/women-186.jpg', true,
-  '2026-09-30T09:00:00Z'
-on conflict (slug) do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-186.jpg', 0, true
-from public.products where slug = 'canvas-tote-modave-print'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-187.jpg', 1, false
-from public.products where slug = 'canvas-tote-modave-print'
-on conflict do nothing;
-
-insert into public.products
-  (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'belted-shirt-dress', 'Belted shirt dress', 'Crisp belted shirt dress — office polish with weekend ease.', '{}'::text[],
-  (select id from public.brands where slug = 'carolin'),
-  (select id from public.categories where slug = 'women'),
-  46500, 56000, 13, 'in_stock',
-  array['White','Navy']::text[], array['S','M','L','XL']::text[], 4.7, 25,
-  array['on-sale']::text[], 'MDV-W-015', '/images/products/womens/women-188.jpg', true,
-  '2026-08-25T09:00:00Z'
-on conflict (slug) do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-188.jpg', 0, true
-from public.products where slug = 'belted-shirt-dress'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/womens/women-179.jpg', 1, false
-from public.products where slug = 'belted-shirt-dress'
-on conflict do nothing;
-
-insert into public.products
-  (slug, name, description, details, brand_id, category_id, price, original_price,
-   stock, stock_status, colors, sizes, rating, review_count, tags, sku, thumbnail_url, active, created_at)
-select 'camp-collar-printed-shirt', 'Camp-collar printed shirt', 'Statement camp-collar shirt in a drapey printed viscose.', '{}'::text[],
-  (select id from public.brands where slug = 'cheryl'),
-  (select id from public.categories where slug = 'men'),
-  33500, null, 17, 'in_stock',
-  array['Print']::text[], array['S','M','L','XL']::text[], 4.4, 13,
-  array['trending']::text[], 'MDV-M-009', '/images/products/mens/men-20.jpg', true,
-  '2026-11-05T09:00:00Z'
-on conflict (slug) do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/mens/men-20.jpg', 0, true
-from public.products where slug = 'camp-collar-printed-shirt'
-on conflict do nothing;
-
-insert into public.product_images (product_id, url, sort_order, is_primary)
-select id, '/images/products/mens/men-1.jpg', 1, false
-from public.products where slug = 'camp-collar-printed-shirt'
+select id, '/images/products/ratel-tripod-stand.jpeg', 0, true
+from public.products where slug = 'ratel-tripod-stand'
 on conflict do nothing;
 
 insert into public.coupons
@@ -1053,77 +501,43 @@ on conflict do nothing;
 insert into public.coupons
   (code, description, discount_type, discount_value, minimum_purchase, maximum_discount,
    usage_limit, used_count, start_date, end_date, active)
-values ('DETTY25', 'Detty December — 25% off selected lines', 'percentage', 25,
-  50000, 30000, 200,
-  94, '2026-12-01T00:00:00Z', '2026-12-26T23:59:59Z', true)
-on conflict do nothing;
-
-insert into public.coupons
-  (code, description, discount_type, discount_value, minimum_purchase, maximum_discount,
-   usage_limit, used_count, start_date, end_date, active)
 values ('FREESHIP', 'Free standard delivery, no minimum', 'fixed', 3500,
   0, null, null,
   311, null, null, true)
 on conflict do nothing;
 
-insert into public.coupons
-  (code, description, discount_type, discount_value, minimum_purchase, maximum_discount,
-   usage_limit, used_count, start_date, end_date, active)
-values ('BLACKFRIDAY', 'Black Friday 2026 — expired', 'percentage', 30,
-  40000, 50000, 1000,
-  1000, '2026-11-24T00:00:00Z', '2026-11-30T23:59:59Z', false)
+insert into public.banners (title, subtitle, image_url, link_url, placement, sort_order, active)
+values ('Reliable backup power', 'Portable power stations for home, office and travel', '/images/products/hithium-heroee-light-1-portable-power-station.jpeg', '/shop/power-stations', 'hero', 1, true)
 on conflict do nothing;
 
 insert into public.banners (title, subtitle, image_url, link_url, placement, sort_order, active)
-values ('Flash Sale Madness', 'Bikinis & swimsuits — up to 25% off', '/images/slider/slider-women1.jpg', '/shop', 'hero', 1, true)
+values ('Go solar', 'Panels and charging gear for off-grid power', '/images/products/ratel-base-external-solar-panel.jpeg', '/shop/solar-charging', 'hero', 2, true)
 on conflict do nothing;
 
 insert into public.banners (title, subtitle, image_url, link_url, placement, sort_order, active)
-values ('Find Your Signature Style', 'New-season essentials', '/images/slider/slider-women2.jpg', '/shop/women', 'hero', 2, true)
+values ('Under ₦100k', 'Entry-level backup for phones, routers and laptops', '/images/products/itel-energy-power-go-standard-edition.jpeg', '/shop', 'promo', 1, true)
 on conflict do nothing;
 
 insert into public.banners (title, subtitle, image_url, link_url, placement, sort_order, active)
-values ('The Bag Edit', 'Structured shapes for the season', '/images/banner/banner-w-text1.jpg', '/shop/bags', 'promo', 1, true)
-on conflict do nothing;
-
-insert into public.banners (title, subtitle, image_url, link_url, placement, sort_order, active)
-values ('Menswear Refresh', 'Tailoring and essentials', '/images/banner/banner-w-text2.jpg', '/shop/men', 'promo', 2, true)
+values ('Complete your setup', 'Inverter sockets, lighting and accessories', '/images/products/ratel-power-inverter-socket-rpi-500.jpeg', '/shop/accessories', 'promo', 2, true)
 on conflict do nothing;
 
 insert into public.blog_posts
   (slug, title, excerpt, content, image_url, author, category, read_minutes, published_at, active)
-values ('how-to-build-a-capsule-wardrobe', 'How to build a capsule wardrobe that actually works', 'Fewer pieces, more outfits. A practical guide to editing your wardrobe down to what you will really wear.', array['A capsule wardrobe is not about owning less for its own sake — it is about owning pieces that work harder together. Start with what you actually wear in a normal week, not the fantasy version.','Pick a tight palette: two neutrals, one accent. For most people that means black or navy, white or cream, and one colour that lifts everything. Every new piece should match at least three things you already own.','Invest in fit before fabric. An affordable blazer that fits perfectly will always beat an expensive one that pulls at the shoulders. Budget for alterations — they are the cheapest upgrade in fashion.','Review twice a year. If something has not been worn in two seasons, it is a candidate to sell, donate or store. The goal is a wardrobe where getting dressed takes two minutes.']::text[], '/images/blog/blog-grid-1.jpg',
-  'Modave Studio', 'Style guide', 5, '2026-11-28T09:00:00Z', true)
+values ('choosing-a-power-station', 'How to choose a power station for your home', 'Capacity, output wattage and battery chemistry — the three numbers that decide whether a power station actually fits your needs.', array['Start with capacity, measured in watt-hours (Wh). Add up the wattage of the devices you want to run and how many hours you need them — a 1kWh station runs a 100W load for roughly 8–10 hours after conversion losses.','Next, check the rated output in watts (W). This is the maximum load the inverter can supply at once. A 300W unit handles laptops, fans and routers comfortably but will not run a microwave or pressing iron.','Battery chemistry matters for longevity. LiFePO4 packs typically last thousands of cycles — three to five times more than standard lithium-ion — and are safer in hot environments.','Finally, look at how it recharges. AC wall charging is fastest for daily use; solar input lets you stay powered through extended outages. MPPT controllers extract noticeably more from panels than basic PWM.']::text[], '/images/products/hithium-heroee-light-1-portable-power-station.jpeg',
+  'Modave', 'Buying guide', 5, '2026-12-08T09:00:00Z', true)
 on conflict (slug) do nothing;
 
 insert into public.blog_posts
   (slug, title, excerpt, content, image_url, author, category, read_minutes, published_at, active)
-values ('detty-december-style-guide', 'Detty December: what to wear to every event', 'From beach days to Owambe nights — a head-to-toe plan for the busiest social month of the year.', array['December in Lagos is a marathon, not a sprint. The trick is planning outfits by occasion type so you are never caught out.','Daytime events call for breathable fabrics — linen shirts, light dresses, comfortable sandals. Evenings are where you dial it up: satin, tailoring, a statement bag.','For Owambe, coordinate early. Aso-ebi sells out and tailors get fully booked by mid-November.','Finally, invest in one really good pair of shoes you can stand in for six hours. Your feet will thank you by New Year.']::text[], '/images/blog/blog-grid-2.jpg',
-  'Modave Studio', 'Seasonal', 4, '2026-11-20T09:00:00Z', true)
+values ('lifepo4-vs-lithium-ion', 'LiFePO4 vs lithium-ion: what the label means for you', 'Two battery chemistries dominate portable power stations. Here is how they differ in lifespan, safety and price.', array['Most modern power stations use one of two lithium chemistries: LiFePO4 (lithium iron phosphate) or conventional lithium-ion (NMC/Li-ion).','LiFePO4 batteries routinely deliver 3,000–11,000 charge cycles before dropping to 80% capacity — often a decade of daily use. They are also more thermally stable, which matters in Nigerian heat.','Conventional lithium-ion packs are lighter and usually cheaper, but typical cycle ratings run 500–800 cycles. For a unit you will charge daily, LiFePO4 almost always wins on cost per year.','When comparing products, check the spec sheet for the cycle rating — it is the single best predictor of how long the station will serve you.']::text[], '/images/products/sbaoh-300w-portable-power-station.jpeg',
+  'Modave', 'Tech explained', 4, '2026-12-08T09:00:00Z', true)
 on conflict (slug) do nothing;
 
 insert into public.blog_posts
   (slug, title, excerpt, content, image_url, author, category, read_minutes, published_at, active)
-values ('bag-care-101', 'Bag care 101: make your investment pieces last', 'Storage, cleaning and handling habits that keep leather goods looking new for years.', array['Good bags age beautifully when they are looked after — and terribly when they are not. The basics are simple.','Stuff bags with tissue when storing and keep them in their dust bags, away from direct sunlight. Never hang a heavy bag by its handles.','Clean leather with a barely-damp cloth, condition twice a year, and keep pens capped. For suede, brush gently in one direction only.','Caught in the rain? Let the bag air-dry naturally. Heat is the enemy — no radiators, no hair dryers.']::text[], '/images/blog/blog-grid-3.jpg',
-  'Modave Studio', 'Care guide', 3, '2026-11-12T09:00:00Z', true)
-on conflict (slug) do nothing;
-
-insert into public.blog_posts
-  (slug, title, excerpt, content, image_url, author, category, read_minutes, published_at, active)
-values ('size-guide-getting-the-right-fit', 'Getting the right fit: our honest size guide', 'How we size our pieces, how to measure yourself, and when to size up or down.', array['Sizing is the number one reason for returns — so here is exactly how our pieces fit.','Our women’s line runs true to size with a relaxed cut. If you are between sizes, size down for fitted pieces and up for oversized styles.','Menswear shirts are a regular fit through the body. The tailored suit runs half a size small — most customers take one size up from their usual.','Measure your best-fitting garment flat and compare with the size chart on each product page. When in doubt, contact us — we answer sizing questions daily.']::text[], '/images/blog/blog-grid-4.jpg',
-  'Modave Studio', 'Help', 4, '2026-11-05T09:00:00Z', true)
-on conflict (slug) do nothing;
-
-insert into public.blog_posts
-  (slug, title, excerpt, content, image_url, author, category, read_minutes, published_at, active)
-values ('behind-the-brand-modave', 'Behind the brand: why we started Modave', 'Fashion that fits real life — the story and standards behind the store.', array['Modave started with a simple frustration: finding well-made, well-fitting clothes locally without paying international shipping or gambling on quality.','Every piece in the store is something we would wear ourselves. We photograph products honestly, describe fit accurately, and keep the edit tight.','We are building slowly on purpose — better a small store you can trust than a big one you cannot.']::text[], '/images/blog/blog-grid-5.jpg',
-  'Modave Studio', 'Modave', 3, '2026-10-28T09:00:00Z', true)
-on conflict (slug) do nothing;
-
-insert into public.blog_posts
-  (slug, title, excerpt, content, image_url, author, category, read_minutes, published_at, active)
-values ('styling-satin-three-ways', 'One satin skirt, three ways to wear it', 'The most versatile piece of the season — styled for work, weekends and evenings.', array['The bias-cut satin skirt is quietly the most useful thing you can buy right now.','Work: tuck in a crisp shirt, add a structured blazer and a low heel. Weekend: oversized knit, sneakers, done. Evening: camisole, statement earrings, heeled sandals.','Champagne and black are the easiest colourways to start with — they behave like neutrals.']::text[], '/images/blog/blog-grid-6.jpg',
-  'Modave Studio', 'Style guide', 3, '2026-10-19T09:00:00Z', true)
+values ('solar-charging-basics', 'Pairing a solar panel with your power station', 'Solar input keeps a power station running through long outages — but only if the panel, voltage and connectors match.', array['Every power station accepts solar input within a specific voltage range — check the PV input specification before buying a panel. Panels rated 12–40V are common for mid-size units.','Panel wattage determines recharge speed. A 60W panel might add a few hundred watt-hours on a good day; a 200W panel can refill a 1kWh station in 6–8 hours of direct sun.','MPPT (Maximum Power Point Tracking) controllers harvest significantly more energy than PWM, especially when the sun is not at full strength. Stations with built-in MPPT get more out of any panel.','Position matters as much as wattage — an unshaded panel tilted toward midday sun can double the output of a poorly placed one.']::text[], '/images/products/ratel-base-external-solar-panel.jpeg',
+  'Modave', 'Buying guide', 4, '2026-12-08T09:00:00Z', true)
 on conflict (slug) do nothing;
 
 insert into public.faqs (question, answer, group_name, sort_order, active)
@@ -1143,27 +557,39 @@ values ('Do you offer store pickup?', 'Yes — select Store Pickup at checkout. 
 on conflict do nothing;
 
 insert into public.faqs (question, answer, group_name, sort_order, active)
-values ('What payment methods do you accept?', 'We accept secure online payment via Paystack (card, transfer, USSD), direct bank transfer, and pay-on-delivery in eligible states.', 'Payments', 0, true)
+values ('What payment methods do you accept?', 'We accept secure online payment via ALATPay (card, transfer and virtual account) and Bachs, plus pay-on-delivery in eligible states.', 'Payments', 0, true)
 on conflict do nothing;
 
 insert into public.faqs (question, answer, group_name, sort_order, active)
-values ('How does pay on delivery work?', 'For eligible states you pay a small commitment fee online (25% of the order total) and pay the balance when your order arrives.', 'Payments', 1, true)
+values ('How does pay on delivery work?', 'For eligible states you pay a small commitment payment online before dispatch and settle the remaining balance when your order arrives.', 'Payments', 1, true)
 on conflict do nothing;
 
 insert into public.faqs (question, answer, group_name, sort_order, active)
-values ('Is my payment secure?', 'Yes. Online payments are processed by Paystack — we never see or store your card details.', 'Payments', 2, true)
+values ('Is my payment secure?', 'Yes. Online payments are processed by licensed payment providers — we never see or store your card details.', 'Payments', 2, true)
 on conflict do nothing;
 
 insert into public.faqs (question, answer, group_name, sort_order, active)
-values ('What is your return policy?', 'Items can be returned within 7 days of delivery if unworn, unwashed and with tags attached. Contact us to start a return.', 'Returns & exchanges', 0, true)
+values ('What can a power station actually run?', 'It depends on the rated output. A 300W unit handles laptops, fans, TVs and routers; larger appliances need higher-rated units. Check the wattage rating on each product page against your device''s power draw.', 'Products', 0, true)
 on conflict do nothing;
 
 insert into public.faqs (question, answer, group_name, sort_order, active)
-values ('Can I exchange for a different size?', 'Yes — size exchanges are free within 7 days, subject to stock. Reach out with your order number and the size you need.', 'Returns & exchanges', 1, true)
+values ('How long will a power station last on a charge?', 'Divide the battery capacity in watt-hours by the watts your devices draw — a 1kWh station runs a 100W load for roughly 8–10 hours after conversion losses.', 'Products', 1, true)
 on conflict do nothing;
 
 insert into public.faqs (question, answer, group_name, sort_order, active)
-values ('When will I get my refund?', 'Approved refunds are processed within 3–5 working days to the original payment method.', 'Returns & exchanges', 2, true)
+values ('Can I charge with solar panels?', 'Most stations we sell accept solar input — check the PV input range on the product page and pair it with a compatible panel for off-grid charging.', 'Products', 2, true)
+on conflict do nothing;
+
+insert into public.faqs (question, answer, group_name, sort_order, active)
+values ('What is your return policy?', 'Items can be returned within 7 days of delivery if unused and in original packaging. Contact us to start a return.', 'Returns & support', 0, true)
+on conflict do nothing;
+
+insert into public.faqs (question, answer, group_name, sort_order, active)
+values ('When will I get my refund?', 'Approved refunds are processed within 3–5 working days to the original payment method.', 'Returns & support', 1, true)
+on conflict do nothing;
+
+insert into public.faqs (question, answer, group_name, sort_order, active)
+values ('Do products come with a warranty?', 'Warranty coverage varies by brand — any warranty terms supplied by the manufacturer are listed in the product''s specifications.', 'Returns & support', 2, true)
 on conflict do nothing;
 
 insert into public.faqs (question, answer, group_name, sort_order, active)
@@ -1172,20 +598,4 @@ on conflict do nothing;
 
 insert into public.faqs (question, answer, group_name, sort_order, active)
 values ('How do I reset my password?', 'Use the Forgot Password link on the sign-in page and we will send a reset link to your email.', 'Account', 1, true)
-on conflict do nothing;
-
-insert into public.testimonials (author, role, quote, rating, image_url, sort_order, active)
-values ('Adaeze O.', 'Lagos', 'The quality genuinely surprised me. The ribbed dress fits exactly as described and delivery was faster than expected.', 5, '/images/testimonial/tes-1.jpg', 0, true)
-on conflict do nothing;
-
-insert into public.testimonials (author, role, quote, rating, image_url, sort_order, active)
-values ('Tunde B.', 'Ibadan', 'Ordered a suit for a wedding — tailoring was spot on. Customer care answered my sizing question within the hour.', 5, '/images/testimonial/tes-2.jpg', 1, true)
-on conflict do nothing;
-
-insert into public.testimonials (author, role, quote, rating, image_url, sort_order, active)
-values ('Blessing O.', 'Lagos', 'Clean packaging, honest product photos, zero drama. This is how online shopping should feel.', 4, '/images/testimonial/tes-3.jpg', 2, true)
-on conflict do nothing;
-
-insert into public.testimonials (author, role, quote, rating, image_url, sort_order, active)
-values ('Ibrahim M.', 'Abuja', 'Pay on delivery made it easy to try the store for the first time. The commitment-fee model is fair.', 4, '/images/testimonial/tes-4.jpg', 3, true)
 on conflict do nothing;

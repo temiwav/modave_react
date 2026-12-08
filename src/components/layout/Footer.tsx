@@ -6,7 +6,7 @@ import { site } from '@/config/site'
 const PERKS = [
   { icon: Truck, title: 'Free delivery', text: 'On orders over ₦50,000' },
   { icon: RotateCcw, title: 'Easy returns', text: '7-day return window' },
-  { icon: ShieldCheck, title: 'Secure payment', text: 'Powered by Paystack' },
+  { icon: ShieldCheck, title: 'Secure payments', text: 'ALATPay · Bachs' },
   { icon: Clock3, title: 'Support', text: 'Weekdays 9am – 6pm' },
 ]
 
@@ -35,8 +35,8 @@ export function Footer() {
           <div>
             <img src="/images/logo/logo-white.svg" alt="Modave" className="h-6 w-auto" />
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/60">
-              A curated fashion and lifestyle store — clothes, bags and
-              accessories chosen for quality and made for real life in Nigeria.
+              Nigeria’s power station store — portable power stations, solar
+              generators and backup power accessories for homes and businesses.
             </p>
             <div className="mt-6 flex flex-col gap-2 text-sm text-white/60">
               <span className="inline-flex items-center gap-2">
@@ -83,7 +83,7 @@ export function Footer() {
           <div className="container-page flex flex-col items-center justify-between gap-3 py-5 text-xs text-white/40 sm:flex-row">
             <p>© {new Date().getFullYear()} {site.name}. All rights reserved.</p>
             <p className="inline-flex items-center gap-2">
-              <CreditCard className="size-4" /> Secure checkout — Paystack · Bank transfer · Pay on delivery
+              <CreditCard className="size-4" /> Secure checkout — ALATPay · Bachs · Pay on delivery
             </p>
           </div>
         </div>

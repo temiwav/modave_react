@@ -33,7 +33,7 @@ const out = (label, v) => console.log(`\n=== ${label} ===\n`, JSON.stringify(v).
 out('health', await j(await fn('health')))
 
 // 2. signup test customer (fresh email per run)
-const email = `mdv-test-${Date.now()}@test.dev`
+const email = `mdv.test.${Date.now()}@gmail.com`
 const pass = 'TestPass123!'
 const su = await j(await fetch(`${BASE}/auth/v1/signup`, {
   method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' },
@@ -41,15 +41,16 @@ const su = await j(await fetch(`${BASE}/auth/v1/signup`, {
 }))
 let token = su.access_token
 let uid = su.user?.id
+let si = null
 if (!token) {
   // confirmation may be required — try sign-in anyway
-  const si = await j(await fetch(`${BASE}/auth/v1/token?grant_type=password`, {
+  si = await j(await fetch(`${BASE}/auth/v1/token?grant_type=password`, {
     method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' },
     body: JSON.stringify({ email, password: pass }),
   }))
   token = si.access_token; uid = si.user?.id
 }
-out('signup', { uid, hasToken: Boolean(token), err: su.error_description ?? su.msg ?? si?.error_description })
+out('signup', { uid, hasToken: Boolean(token), err: su.error_description ?? su.msg ?? si?.error_description ?? si?.msg })
 
 // 3. profile auto-created + owner read
 await new Promise((r) => setTimeout(r, 1500))
@@ -60,19 +61,20 @@ const esc = await rest(`/profiles?id=eq.${uid}`, { method: 'PATCH', body: JSON.s
 out('role escalation (expect blocked)', { status: esc.status, body: (await esc.text()).slice(0, 200) })
 
 // 5. guest order — server pricing + idempotency
-const prod = (await j(await rest(`/products?select=id,price&slug=eq.ribbed-midi-dress`)))[0]
+const prod = (await j(await rest(`/products?select=id,price&slug=eq.ecoflow-river-2-portable-power-station`)))[0]
 const payload = {
   lines: [{ productId: prod.id, quantity: 1 }],
   customer: { name: 'MDV TEST', email, phone: '+2348000000000' },
-  paymentMethod: 'bank-transfer',
+  paymentMethod: 'cash-on-delivery',
   deliveryMethod: 'standard',
   shippingAddress: { fullName: 'MDV TEST', phone: '+2348000000000', line1: '1 Test Lane', city: 'Ikeja', state: 'Lagos', country: 'Nigeria' },
   idempotencyKey: `remote-test-${Date.now()}`,
 }
 const o1 = await j(await fn('create-order', payload))
-out('create-order (guest, bank-transfer, Lagos)', {
+out('create-order (guest, COD, Lagos)', {
   ok: o1.ok, reason: o1.reason, num: o1.order?.order_number,
   subtotal: o1.order?.subtotal, fee: o1.order?.delivery_fee, total: o1.order?.total,
+  codFee: o1.order?.cod_commitment_fee, codBalance: o1.order?.cod_balance,
 })
 const o2 = await j(await fn('create-order', payload))
 out('duplicate idempotency (expect same num, dup true)', {

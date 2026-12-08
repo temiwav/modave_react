@@ -373,14 +373,14 @@ isOneToOne: false
                   ]
                 },"products": {
                   Row: {
-                    "active": boolean,"brand_id": string | null,"category_id": string | null,"colors": (string)[],"created_at": string,"description": string,"details": (string)[],"id": string,"name": string,"original_price": number | null,"price": number,"rating": number | null,"review_count": number,"sizes": (string)[],"sku": string | null,"slug": string,"stock": number,"stock_status": string,"tags": (string)[],"thumbnail_url": string | null,"updated_at": string
+                    "active": boolean,"brand_id": string | null,"category_id": string | null,"colors": (string)[],"created_at": string,"description": string,"details": (string)[],"featured": boolean,"id": string,"name": string,"original_price": number | null,"price": number,"rating": number | null,"review_count": number,"sizes": (string)[],"sku": string | null,"slug": string,"specifications": Json | null,"stock": number,"stock_status": string,"tags": (string)[],"thumbnail_url": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"brand_id"?: string | null,"category_id"?: string | null,"colors"?: (string)[],"created_at"?: string,"description"?: string,"details"?: (string)[],"id"?: string,"name": string,"original_price"?: number | null,"price": number,"rating"?: number | null,"review_count"?: number,"sizes"?: (string)[],"sku"?: string | null,"slug": string,"stock"?: number,"stock_status"?: string,"tags"?: (string)[],"thumbnail_url"?: string | null,"updated_at"?: string
+                    "active"?: boolean,"brand_id"?: string | null,"category_id"?: string | null,"colors"?: (string)[],"created_at"?: string,"description"?: string,"details"?: (string)[],"featured"?: boolean,"id"?: string,"name": string,"original_price"?: number | null,"price": number,"rating"?: number | null,"review_count"?: number,"sizes"?: (string)[],"sku"?: string | null,"slug": string,"specifications"?: Json | null,"stock"?: number,"stock_status"?: string,"tags"?: (string)[],"thumbnail_url"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "active"?: boolean,"brand_id"?: string | null,"category_id"?: string | null,"colors"?: (string)[],"created_at"?: string,"description"?: string,"details"?: (string)[],"id"?: string,"name"?: string,"original_price"?: number | null,"price"?: number,"rating"?: number | null,"review_count"?: number,"sizes"?: (string)[],"sku"?: string | null,"slug"?: string,"stock"?: number,"stock_status"?: string,"tags"?: (string)[],"thumbnail_url"?: string | null,"updated_at"?: string
+                    "active"?: boolean,"brand_id"?: string | null,"category_id"?: string | null,"colors"?: (string)[],"created_at"?: string,"description"?: string,"details"?: (string)[],"featured"?: boolean,"id"?: string,"name"?: string,"original_price"?: number | null,"price"?: number,"rating"?: number | null,"review_count"?: number,"sizes"?: (string)[],"sku"?: string | null,"slug"?: string,"specifications"?: Json | null,"stock"?: number,"stock_status"?: string,"tags"?: (string)[],"thumbnail_url"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {

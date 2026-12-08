@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { usePageMeta } from '@/hooks/usePageMeta'
+import { isStaffRole } from '@/config/navigation'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { authService } from '@/services/auth'
 import { validateEmailField, validatePassword } from '@/lib/validation'
@@ -38,7 +39,7 @@ export function AdminLoginPage() {
       // Role comes from the profiles row — authorization is enforced by RLS
       // and the staff Edge Functions; this check only gates the UI.
       const role = result.session?.customer.role
-      if (role !== 'staff' && role !== 'admin') {
+      if (!isStaffRole(role)) {
         setErrors({ form: 'This account does not have administrator access.' })
         return
       }

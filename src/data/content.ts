@@ -2,68 +2,37 @@ import type { BlogPost, FaqItem } from '@/types'
 
 export const blogPosts: BlogPost[] = [
   {
-    id: 'bp-1', slug: 'how-to-build-a-capsule-wardrobe', title: 'How to build a capsule wardrobe that actually works',
-    excerpt: 'Fewer pieces, more outfits. A practical guide to editing your wardrobe down to what you will really wear.',
+    id: 'bp-1', slug: 'choosing-a-power-station', title: 'How to choose a power station for your home',
+    excerpt: 'Capacity, output wattage and battery chemistry — the three numbers that decide whether a power station actually fits your needs.',
     content: [
-      'A capsule wardrobe is not about owning less for its own sake — it is about owning pieces that work harder together. Start with what you actually wear in a normal week, not the fantasy version.',
-      'Pick a tight palette: two neutrals, one accent. For most people that means black or navy, white or cream, and one colour that lifts everything. Every new piece should match at least three things you already own.',
-      'Invest in fit before fabric. An affordable blazer that fits perfectly will always beat an expensive one that pulls at the shoulders. Budget for alterations — they are the cheapest upgrade in fashion.',
-      'Review twice a year. If something has not been worn in two seasons, it is a candidate to sell, donate or store. The goal is a wardrobe where getting dressed takes two minutes.',
+      'Start with capacity, measured in watt-hours (Wh). Add up the wattage of the devices you want to run and how many hours you need them — a 1kWh station runs a 100W load for roughly 8–10 hours after conversion losses.',
+      'Next, check the rated output in watts (W). This is the maximum load the inverter can supply at once. A 300W unit handles laptops, fans and routers comfortably but will not run a microwave or pressing iron.',
+      'Battery chemistry matters for longevity. LiFePO4 packs typically last thousands of cycles — three to five times more than standard lithium-ion — and are safer in hot environments.',
+      'Finally, look at how it recharges. AC wall charging is fastest for daily use; solar input lets you stay powered through extended outages. MPPT controllers extract noticeably more from panels than basic PWM.',
     ],
-    image: '/images/blog/blog-grid-1.jpg', author: 'Modave Studio', category: 'Style guide', date: '2026-11-28T09:00:00Z', readMinutes: 5,
+    image: '/images/products/hithium-heroee-light-1-portable-power-station.jpeg', author: 'Modave', category: 'Buying guide', date: '2026-12-08T09:00:00Z', readMinutes: 5,
   },
   {
-    id: 'bp-2', slug: 'detty-december-style-guide', title: 'Detty December: what to wear to every event',
-    excerpt: 'From beach days to Owambe nights — a head-to-toe plan for the busiest social month of the year.',
+    id: 'bp-2', slug: 'lifepo4-vs-lithium-ion', title: 'LiFePO4 vs lithium-ion: what the label means for you',
+    excerpt: 'Two battery chemistries dominate portable power stations. Here is how they differ in lifespan, safety and price.',
     content: [
-      'December in Lagos is a marathon, not a sprint. The trick is planning outfits by occasion type so you are never caught out.',
-      'Daytime events call for breathable fabrics — linen shirts, light dresses, comfortable sandals. Evenings are where you dial it up: satin, tailoring, a statement bag.',
-      'For Owambe, coordinate early. Aso-ebi sells out and tailors get fully booked by mid-November.',
-      'Finally, invest in one really good pair of shoes you can stand in for six hours. Your feet will thank you by New Year.',
+      'Most modern power stations use one of two lithium chemistries: LiFePO4 (lithium iron phosphate) or conventional lithium-ion (NMC/Li-ion).',
+      'LiFePO4 batteries routinely deliver 3,000–11,000 charge cycles before dropping to 80% capacity — often a decade of daily use. They are also more thermally stable, which matters in Nigerian heat.',
+      'Conventional lithium-ion packs are lighter and usually cheaper, but typical cycle ratings run 500–800 cycles. For a unit you will charge daily, LiFePO4 almost always wins on cost per year.',
+      'When comparing products, check the spec sheet for the cycle rating — it is the single best predictor of how long the station will serve you.',
     ],
-    image: '/images/blog/blog-grid-2.jpg', author: 'Modave Studio', category: 'Seasonal', date: '2026-11-20T09:00:00Z', readMinutes: 4,
+    image: '/images/products/sbaoh-300w-portable-power-station.jpeg', author: 'Modave', category: 'Tech explained', date: '2026-12-08T09:00:00Z', readMinutes: 4,
   },
   {
-    id: 'bp-3', slug: 'bag-care-101', title: 'Bag care 101: make your investment pieces last',
-    excerpt: 'Storage, cleaning and handling habits that keep leather goods looking new for years.',
+    id: 'bp-3', slug: 'solar-charging-basics', title: 'Pairing a solar panel with your power station',
+    excerpt: 'Solar input keeps a power station running through long outages — but only if the panel, voltage and connectors match.',
     content: [
-      'Good bags age beautifully when they are looked after — and terribly when they are not. The basics are simple.',
-      'Stuff bags with tissue when storing and keep them in their dust bags, away from direct sunlight. Never hang a heavy bag by its handles.',
-      'Clean leather with a barely-damp cloth, condition twice a year, and keep pens capped. For suede, brush gently in one direction only.',
-      'Caught in the rain? Let the bag air-dry naturally. Heat is the enemy — no radiators, no hair dryers.',
+      'Every power station accepts solar input within a specific voltage range — check the PV input specification before buying a panel. Panels rated 12–40V are common for mid-size units.',
+      'Panel wattage determines recharge speed. A 60W panel might add a few hundred watt-hours on a good day; a 200W panel can refill a 1kWh station in 6–8 hours of direct sun.',
+      'MPPT (Maximum Power Point Tracking) controllers harvest significantly more energy than PWM, especially when the sun is not at full strength. Stations with built-in MPPT get more out of any panel.',
+      'Position matters as much as wattage — an unshaded panel tilted toward midday sun can double the output of a poorly placed one.',
     ],
-    image: '/images/blog/blog-grid-3.jpg', author: 'Modave Studio', category: 'Care guide', date: '2026-11-12T09:00:00Z', readMinutes: 3,
-  },
-  {
-    id: 'bp-4', slug: 'size-guide-getting-the-right-fit', title: 'Getting the right fit: our honest size guide',
-    excerpt: 'How we size our pieces, how to measure yourself, and when to size up or down.',
-    content: [
-      'Sizing is the number one reason for returns — so here is exactly how our pieces fit.',
-      'Our women’s line runs true to size with a relaxed cut. If you are between sizes, size down for fitted pieces and up for oversized styles.',
-      'Menswear shirts are a regular fit through the body. The tailored suit runs half a size small — most customers take one size up from their usual.',
-      'Measure your best-fitting garment flat and compare with the size chart on each product page. When in doubt, contact us — we answer sizing questions daily.',
-    ],
-    image: '/images/blog/blog-grid-4.jpg', author: 'Modave Studio', category: 'Help', date: '2026-11-05T09:00:00Z', readMinutes: 4,
-  },
-  {
-    id: 'bp-5', slug: 'behind-the-brand-modave', title: 'Behind the brand: why we started Modave',
-    excerpt: 'Fashion that fits real life — the story and standards behind the store.',
-    content: [
-      'Modave started with a simple frustration: finding well-made, well-fitting clothes locally without paying international shipping or gambling on quality.',
-      'Every piece in the store is something we would wear ourselves. We photograph products honestly, describe fit accurately, and keep the edit tight.',
-      'We are building slowly on purpose — better a small store you can trust than a big one you cannot.',
-    ],
-    image: '/images/blog/blog-grid-5.jpg', author: 'Modave Studio', category: 'Modave', date: '2026-10-28T09:00:00Z', readMinutes: 3,
-  },
-  {
-    id: 'bp-6', slug: 'styling-satin-three-ways', title: 'One satin skirt, three ways to wear it',
-    excerpt: 'The most versatile piece of the season — styled for work, weekends and evenings.',
-    content: [
-      'The bias-cut satin skirt is quietly the most useful thing you can buy right now.',
-      'Work: tuck in a crisp shirt, add a structured blazer and a low heel. Weekend: oversized knit, sneakers, done. Evening: camisole, statement earrings, heeled sandals.',
-      'Champagne and black are the easiest colourways to start with — they behave like neutrals.',
-    ],
-    image: '/images/blog/blog-grid-6.jpg', author: 'Modave Studio', category: 'Style guide', date: '2026-10-19T09:00:00Z', readMinutes: 3,
+    image: '/images/products/ratel-base-external-solar-panel.jpeg', author: 'Modave', category: 'Buying guide', date: '2026-12-08T09:00:00Z', readMinutes: 4,
   },
 ]
 
@@ -80,17 +49,25 @@ export const faqGroups: Array<{ group: string; items: FaqItem[] }> = [
   {
     group: 'Payments',
     items: [
-      { question: 'What payment methods do you accept?', answer: 'We accept secure online payment via Paystack (card, transfer, USSD), direct bank transfer, and pay-on-delivery in eligible states.' },
-      { question: 'How does pay on delivery work?', answer: 'For eligible states you pay a small commitment fee online (25% of the order total) and pay the balance when your order arrives.' },
-      { question: 'Is my payment secure?', answer: 'Yes. Online payments are processed by Paystack — we never see or store your card details.' },
+      { question: 'What payment methods do you accept?', answer: 'We accept secure online payment via ALATPay (card, transfer and virtual account) and Bachs, plus pay-on-delivery in eligible states.' },
+      { question: 'How does pay on delivery work?', answer: 'For eligible states you pay a small commitment payment online before dispatch and settle the remaining balance when your order arrives.' },
+      { question: 'Is my payment secure?', answer: 'Yes. Online payments are processed by licensed payment providers — we never see or store your card details.' },
     ],
   },
   {
-    group: 'Returns & exchanges',
+    group: 'Products',
     items: [
-      { question: 'What is your return policy?', answer: 'Items can be returned within 7 days of delivery if unworn, unwashed and with tags attached. Contact us to start a return.' },
-      { question: 'Can I exchange for a different size?', answer: 'Yes — size exchanges are free within 7 days, subject to stock. Reach out with your order number and the size you need.' },
+      { question: 'What can a power station actually run?', answer: 'It depends on the rated output. A 300W unit handles laptops, fans, TVs and routers; larger appliances need higher-rated units. Check the wattage rating on each product page against your device\'s power draw.' },
+      { question: 'How long will a power station last on a charge?', answer: 'Divide the battery capacity in watt-hours by the watts your devices draw — a 1kWh station runs a 100W load for roughly 8–10 hours after conversion losses.' },
+      { question: 'Can I charge with solar panels?', answer: 'Most stations we sell accept solar input — check the PV input range on the product page and pair it with a compatible panel for off-grid charging.' },
+    ],
+  },
+  {
+    group: 'Returns & support',
+    items: [
+      { question: 'What is your return policy?', answer: 'Items can be returned within 7 days of delivery if unused and in original packaging. Contact us to start a return.' },
       { question: 'When will I get my refund?', answer: 'Approved refunds are processed within 3–5 working days to the original payment method.' },
+      { question: 'Do products come with a warranty?', answer: 'Warranty coverage varies by brand — any warranty terms supplied by the manufacturer are listed in the product\'s specifications.' },
     ],
   },
   {
@@ -102,9 +79,11 @@ export const faqGroups: Array<{ group: string; items: FaqItem[] }> = [
   },
 ]
 
-export const testimonials = [
-  { name: 'Adaeze O.', location: 'Lagos', quote: 'The quality genuinely surprised me. The ribbed dress fits exactly as described and delivery was faster than expected.', rating: 5, image: '/images/testimonial/tes-1.jpg' },
-  { name: 'Tunde B.', location: 'Ibadan', quote: 'Ordered a suit for a wedding — tailoring was spot on. Customer care answered my sizing question within the hour.', rating: 5, image: '/images/testimonial/tes-2.jpg' },
-  { name: 'Blessing O.', location: 'Lagos', quote: 'Clean packaging, honest product photos, zero drama. This is how online shopping should feel.', rating: 4, image: '/images/testimonial/tes-3.jpg' },
-  { name: 'Ibrahim M.', location: 'Abuja', quote: 'Pay on delivery made it easy to try the store for the first time. The commitment-fee model is fair.', rating: 4, image: '/images/testimonial/tes-4.jpg' },
-]
+// No testimonials until real customer reviews exist — never fabricate them.
+export const testimonials: Array<{
+  name: string
+  location: string
+  quote: string
+  rating: number
+  image: string
+}> = []

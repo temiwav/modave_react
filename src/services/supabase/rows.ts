@@ -41,6 +41,8 @@ export interface ProductRow {
   review_count: number
   tags: string[]
   sku: string | null
+  specifications: Record<string, unknown> | null
+  featured: boolean
   thumbnail_url: string | null
   active: boolean
   created_at: string
@@ -73,7 +75,7 @@ export interface ProfileRow {
   id: string
   full_name: string
   phone: string | null
-  role: 'customer' | 'staff' | 'admin'
+  role: 'customer' | 'manager' | 'content_manager' | 'admin' | 'super_admin'
   status: 'active' | 'suspended'
   created_at: string
 }
