@@ -37,11 +37,28 @@ Local keys printed by `supabase start` are throwaway dev values.
 
 ## Deploying to the hosted project
 
-Requires the CLI account to have access to the project
-(ref `pjdxynnznnvszaeqhiiw`).
+**Status: deployed** — the three migrations, catalogue seed and all five Edge
+Functions are live on the hosted project (`pjdxynnznnvszaeqhiiw`, eu-central-1).
+Deployment was performed via the Supabase Management API (MCP), not the CLI —
+the CLI account belongs to a different org and cannot see the project.
+
+Important consequence: the remote `supabase_migrations` records carry
+MCP-generated version timestamps (`20261208051541` etc.) with the local
+migration names — **not** the `20261208000000*` filenames. If CLI access is
+ever granted, reconcile before any `db push`:
 
 ```bash
-npx supabase link --project-ref <ref>
+npx supabase link --project-ref pjdxynnznnvszaeqhiiw
+npx supabase migration repair --status applied 20261208000000 20261208000001 20261208000002
+```
+
+Otherwise `db push` would re-run the local migrations and fail on existing
+objects. Future schema changes: add a new migration file, apply it via the
+Dashboard SQL editor or MCP `apply_migration`, and keep names aligned.
+
+Preferred flow when CLI access exists:
+
+```bash
 npx supabase db push                       # apply migrations
 npx supabase functions deploy              # deploy all functions
 npx supabase secrets set ALLOWED_ORIGINS=https://<your-domain>
@@ -49,6 +66,13 @@ npx supabase secrets set ALLOWED_ORIGINS=https://<your-domain>
 
 Do **not** run `db push` against a project that already has data without
 reviewing the diff first (`npx supabase db diff`).
+
+### Edge Function secrets
+
+`ALLOWED_ORIGINS` (comma-separated exact origins) must be set before
+production use — without it the functions answer CORS `*`. Set it in
+Dashboard → Edge Functions → Secrets, or via `supabase secrets set` once
+the CLI has project access.
 
 ### First administrator
 
