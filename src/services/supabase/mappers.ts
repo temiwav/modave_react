@@ -79,12 +79,12 @@ export const toStoreSettings = (r: SettingsRow): StoreSettings => ({
     instructions: r.pickup?.instructions,
   },
   payments: {
-    paystackEnabled: r.payments?.paystackEnabled ?? true,
-    bankTransferEnabled: r.payments?.bankTransferEnabled ?? true,
+    alatpayEnabled: r.payments?.alatpayEnabled ?? true,
+    bachsEnabled: r.payments?.bachsEnabled ?? true,
     codEnabled: r.payments?.codEnabled ?? false,
     codAllowedStates: r.payments?.codAllowedStates ?? [],
     codCommitmentPercent: r.payments?.codCommitmentPercent ?? 25,
-    preferredProvider: 'paystack',
+    preferredProvider: r.payments?.preferredProvider === 'bachs' ? 'bachs' : 'alatpay',
   },
   social: r.social ?? undefined,
 })

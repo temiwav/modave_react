@@ -72,12 +72,12 @@ export const storeSettings: StoreSettings = {
     instructions: 'Bring your order number and a valid ID.',
   },
   payments: {
-    paystackEnabled: true,
-    bankTransferEnabled: true,
+    alatpayEnabled: true,
+    bachsEnabled: true,
     codEnabled: true,
     codAllowedStates: ['Lagos', 'Ogun', 'FCT (Abuja)'],
     codCommitmentPercent: 25,
-    preferredProvider: 'paystack',
+    preferredProvider: 'alatpay',
   },
   social: { instagram: '#', facebook: '#', x: '#', tiktok: '#' },
 }

@@ -1,19 +1,124 @@
-import { CheckCircle2, Package, Printer } from 'lucide-react'
-import { Link, useParams } from 'react-router-dom'
+import { CheckCircle2, Copy, Loader2, Package, Printer, ShieldAlert } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { paymentMethodLabel, deliveryMethodInfo } from '@/config/commerce'
 import { useAsync } from '@/hooks/useAsync'
 import { usePageMeta } from '@/hooks/usePageMeta'
+import { useToast } from '@/context/ToastProvider'
 import { formatDateTime, formatNaira } from '@/lib/format'
 import { orderService } from '@/services/orders'
+import {
+  initializePayment,
+  launchAlatpayPopup,
+  readPaymentContext,
+  stashPaymentContext,
+  verifyPayment,
+  type AttemptStatus,
+  type PaymentContext,
+} from '@/services/payments.service'
 import { EmptyState, PageLoader, StatusBadge } from '@/components/ui/primitives'
 import { OrderTimeline } from '@/components/storefront/OrderTimeline'
 
 export function OrderConfirmationPage() {
-  const { orderNumber } = useParams<{ orderNumber: string }>()
+  const { orderNumber = '' } = useParams<{ orderNumber: string }>()
+  const [searchParams] = useSearchParams()
+  const { toast } = useToast()
   usePageMeta({ title: 'Order confirmation' })
   const { data: order, loading } = useAsync(`order:${orderNumber}`, () =>
-    orderService.getByNumber(orderNumber ?? ''),
+    orderService.getByNumber(orderNumber),
   )
+
+  const [ctx] = useState<PaymentContext | null>(() => readPaymentContext(orderNumber))
+  const reference = searchParams.get('reference') ?? ctx?.reference ?? null
+  const transactionId =
+    searchParams.get('transactionId') ?? ctx?.transactionId ?? undefined
+  const cancelled = searchParams.get('cancelled') === '1'
+
+  const [paymentStatus, setPaymentStatus] = useState<AttemptStatus | null>(
+    cancelled ? 'cancelled' : null,
+  )
+  const [orderPaymentStatus, setOrderPaymentStatus] = useState<string>()
+  const [checking, setChecking] = useState(false)
+  const [retrying, setRetrying] = useState(false)
+  const pollsLeft = useRef(6)
+
+  /**
+   * Authoritative reconciliation — the provider redirect or popup callback
+   * never marks anything paid; this always goes through verify-payment.
+   * Polls a few times while the provider still reports processing (the
+   * webhook may land seconds after the customer returns).
+   */
+  const check = async () => {
+    if (!reference || pollsLeft.current <= 0) return
+    setChecking(true)
+    const res = await verifyPayment({
+      reference,
+      email: ctx?.email ?? order?.customer.email,
+      transactionId,
+    })
+    setChecking(false)
+    if (!res.ok || !res.status) return
+    setPaymentStatus(res.status)
+    if (res.paymentStatus) setOrderPaymentStatus(res.paymentStatus)
+    if (res.status === 'pending' || res.status === 'processing') {
+      pollsLeft.current -= 1
+      window.setTimeout(check, 5_000)
+    }
+  }
+
+  useEffect(() => {
+    if (order && reference && paymentStatus !== 'success' && !cancelled) void check()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [order?.orderNumber])
+
+  /** Re-initialize an attempt after a failed/cancelled/expired payment. */
+  const retryPayment = async () => {
+    if (!order || !ctx) return
+    setRetrying(true)
+    const init = await initializePayment({
+      orderNumber: order.orderNumber,
+      provider: ctx.provider,
+      email: ctx.email,
+    })
+    if (!init.ok || !init.reference) {
+      setRetrying(false)
+      toast(init.reason ?? 'Could not restart the payment.', 'error')
+      return
+    }
+    stashPaymentContext(order.orderNumber, { ...ctx, reference: init.reference })
+    if (init.mode === 'redirect' && init.authorizationUrl) {
+      window.location.href = init.authorizationUrl
+      return
+    }
+    if (init.mode === 'bank-transfer' || !init.alatpay) {
+      setRetrying(false)
+      window.location.assign(
+        `/order-confirmation/${order.orderNumber}?reference=${encodeURIComponent(init.reference)}`,
+      )
+      return
+    }
+    try {
+      await launchAlatpayPopup({
+        params: init.alatpay,
+        amount: init.amount ?? 0,
+        reference: init.reference,
+        metadata: { orderNumber: order.orderNumber },
+        onTransaction: (response) => {
+          const txnId =
+            typeof response?.transactionId === 'string' ? response.transactionId : undefined
+          stashPaymentContext(order.orderNumber, { ...ctx, reference: init.reference!, transactionId: txnId })
+          window.location.assign(
+            `/order-confirmation/${order.orderNumber}?reference=${encodeURIComponent(init.reference!)}` +
+              (txnId ? `&transactionId=${encodeURIComponent(txnId)}` : ''),
+          )
+        },
+        onClose: () => setRetrying(false),
+      })
+    } catch {
+      setRetrying(false)
+      toast('The payment window could not open.', 'error')
+    }
+  }
 
   if (loading) return <PageLoader label="Loading order" />
 
@@ -51,6 +156,79 @@ export function OrderConfirmationPage() {
           </p>
         </div>
 
+        {/* Payment state banner — authoritative result from verify-payment. */}
+        {paymentStatus === 'success' && (
+          <div className="mt-6 flex items-center gap-3 rounded-card-lg border border-success/30 bg-success-soft p-4 text-sm text-success">
+            <CheckCircle2 className="size-5 shrink-0" />
+            <p className="font-medium">
+              {ctx?.purpose === 'commitment'
+                ? 'Commitment fee received — the balance is due on delivery.'
+                : 'Payment confirmed — your order is being prepared.'}
+            </p>
+          </div>
+        )}
+        {(paymentStatus === 'pending' || paymentStatus === 'processing') && (
+          <div className="mt-6 flex items-center gap-3 rounded-card-lg border border-info/30 bg-info-soft p-4 text-sm text-info">
+            <Loader2 className="size-5 shrink-0 animate-spin" />
+            <p>
+              We’re confirming your payment — this usually takes a few seconds.{' '}
+              <button type="button" className="font-semibold underline underline-offset-2" onClick={() => void check()} disabled={checking}>
+                {checking ? 'Checking…' : 'Refresh status'}
+              </button>
+            </p>
+          </div>
+        )}
+        {(paymentStatus === 'failed' || paymentStatus === 'cancelled' || paymentStatus === 'expired') && (
+          <div className="mt-6 flex items-center gap-3 rounded-card-lg border border-warning/30 bg-warning-soft p-4 text-sm text-warning">
+            <ShieldAlert className="size-5 shrink-0" />
+            <p>
+              The payment {paymentStatus === 'cancelled' ? 'was cancelled' : paymentStatus === 'expired' ? 'expired' : 'did not go through'} — your order is saved and unpaid.
+              {ctx && (
+                <>
+                  {' '}
+                  <button type="button" className="font-semibold underline underline-offset-2" onClick={() => void retryPayment()} disabled={retrying}>
+                    {retrying ? 'Restarting…' : 'Try payment again'}
+                  </button>
+                </>
+              )}
+            </p>
+          </div>
+        )}
+
+        {/* Virtual account details for ALATPay bank-transfer payments. */}
+        {ctx?.virtualAccount && paymentStatus !== 'success' && (
+          <div className="mt-6 rounded-card-lg border border-line bg-paper p-5">
+            <h2 className="text-base font-semibold">Complete your bank transfer</h2>
+            <p className="mt-1 text-sm text-muted">Transfer exactly {formatNaira(ctx.amount ?? order.total)} to this dedicated account — it’s only for this order.</p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-control bg-canvas p-3">
+                <p className="text-xs text-muted">Account number</p>
+                <p className="mt-1 flex items-center gap-2 font-mono text-sm font-semibold">
+                  {ctx.virtualAccount.accountNumber}
+                  <button
+                    type="button"
+                    aria-label="Copy account number"
+                    className="text-faint hover:text-ink"
+                    onClick={() => void navigator.clipboard?.writeText(ctx.virtualAccount!.accountNumber)}
+                  >
+                    <Copy className="size-3.5" />
+                  </button>
+                </p>
+              </div>
+              <div className="rounded-control bg-canvas p-3">
+                <p className="text-xs text-muted">Bank</p>
+                <p className="mt-1 text-sm font-semibold">{ctx.virtualAccount.bankName}</p>
+              </div>
+              <div className="rounded-control bg-canvas p-3">
+                <p className="text-xs text-muted">Expires</p>
+                <p className="mt-1 text-sm font-semibold">
+                  {ctx.virtualAccount.expiresAt ? formatDateTime(ctx.virtualAccount.expiresAt) : '—'}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Meta strip */}
         <div className="mt-8 grid grid-cols-2 gap-4 rounded-card-lg border border-line bg-canvas p-5 text-center sm:grid-cols-4">
           <div>
@@ -63,7 +241,7 @@ export function OrderConfirmationPage() {
           </div>
           <div>
             <p className="text-xs text-muted">Payment</p>
-            <p className="mt-1"><StatusBadge status={order.paymentStatus} /></p>
+            <p className="mt-1"><StatusBadge status={orderPaymentStatus ?? order.paymentStatus} /></p>
           </div>
           <div>
             <p className="text-xs text-muted">Status</p>

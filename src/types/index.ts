@@ -74,7 +74,7 @@ export interface CartLine {
   lineTotal: number
 }
 
-export type PaymentMethodId = 'paystack' | 'bank-transfer' | 'cash-on-delivery'
+export type PaymentMethodId = 'alatpay' | 'bachs' | 'cash-on-delivery'
 
 export type DeliveryMethodId = 'standard' | 'express' | 'pickup'
 
@@ -273,12 +273,12 @@ export interface StoreSettings {
     instructions?: string
   }
   payments: {
-    paystackEnabled: boolean
-    bankTransferEnabled: boolean
+    alatpayEnabled: boolean
+    bachsEnabled: boolean
     codEnabled: boolean
     codAllowedStates: string[]
     codCommitmentPercent: number
-    preferredProvider: 'paystack'
+    preferredProvider: 'alatpay' | 'bachs'
   }
   social?: { facebook?: string; instagram?: string; x?: string; tiktok?: string }
 }

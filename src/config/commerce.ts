@@ -6,18 +6,17 @@ export interface PaymentMethod {
   description: string
 }
 
-/** Checkout payment methods — Paystack is the preferred online provider. */
+/** Checkout payment methods — ALATPay is the primary online provider, Bachs the backup. */
 export const paymentMethods: PaymentMethod[] = [
   {
-    id: 'paystack',
-    label: 'Pay with Paystack',
-    description: 'Card, bank transfer or USSD — secure checkout via Paystack.',
+    id: 'alatpay',
+    label: 'Pay online — ALATPay',
+    description: 'Card, bank transfer or USSD — secure checkout via ALATPay. Recommended.',
   },
   {
-    id: 'bank-transfer',
-    label: 'Direct bank transfer',
-    description:
-      'Make your payment directly into our bank account. Your order ships once funds clear.',
+    id: 'bachs',
+    label: 'Pay online — Bachs',
+    description: 'Alternative secure checkout — card or transfer via Bachs.',
   },
   {
     id: 'cash-on-delivery',

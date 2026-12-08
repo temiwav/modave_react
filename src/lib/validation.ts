@@ -26,7 +26,7 @@ export const emptyCheckoutValues: CheckoutValues = {
   email: '',
   phone: '',
   deliveryMethod: 'standard',
-  paymentMethod: 'paystack',
+  paymentMethod: 'alatpay',
   fullName: '',
   addressLine1: '',
   addressLine2: '',

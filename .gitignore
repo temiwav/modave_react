@@ -33,3 +33,4 @@ product images/
 *.njsproj
 *.sln
 *.sw?
+.tmp-tests/

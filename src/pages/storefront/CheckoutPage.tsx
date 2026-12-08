@@ -17,6 +17,13 @@ import {
   type CheckoutValues,
 } from '@/lib/validation'
 import { orderService } from '@/services/orders'
+import {
+  initializePayment,
+  launchAlatpayPopup,
+  stashPaymentContext,
+  type AlatpayChannel,
+  type PaymentProviderId,
+} from '@/services/payments.service'
 import { OrderSummaryCard } from '@/components/cart/OrderSummaryCard'
 import { Breadcrumbs, Spinner } from '@/components/ui/primitives'
 import { Field, TextArea, TextInput, Select } from '@/components/ui/forms'
@@ -57,6 +64,10 @@ export function CheckoutPage() {
   const [placing, setPlacing] = useState(false)
   const [couponInput, setCouponInput] = useState('')
   const [appliedCoupon, setAppliedCoupon] = useState<string>()
+  /** Provider used to pay the COD commitment fee online. */
+  const [codFeeProvider, setCodFeeProvider] = useState<PaymentProviderId>('alatpay')
+  /** ALATPay channel: hosted popup or a generated virtual account. */
+  const [alatpayChannel, setAlatpayChannel] = useState<AlatpayChannel>('popup')
 
   const set = (field: keyof CheckoutValues, value: string) => {
     setValues((v) => ({ ...v, [field]: value }))
@@ -113,13 +124,109 @@ export function CheckoutPage() {
       idempotencyKey,
       totals,
     })
-    setPlacing(false)
     if (!result.ok || !result.order) {
+      setPlacing(false)
       toast(result.reason ?? 'Could not place the order.', 'error')
       return
     }
-    cart.clear()
-    navigate(`/order-confirmation/${result.order.orderNumber}`)
+    await startPayment(result.order.orderNumber)
+  }
+
+  /**
+   * The order exists server-side — now initialize the chosen provider and
+   * launch its hosted flow. COD orders pay only the commitment fee online
+   * (the Edge Function derives kind + amount from the stored order).
+   * Any failure here still lands on the confirmation page, which offers
+   * safe retry/reconciliation — the order is never lost.
+   */
+  const startPayment = async (orderNumber: string) => {
+    const provider: PaymentProviderId =
+      values.paymentMethod === 'cash-on-delivery'
+        ? codFeeProvider
+        : (values.paymentMethod as PaymentProviderId)
+    const purpose = values.paymentMethod === 'cash-on-delivery' ? 'commitment' : 'payment'
+    const email = values.email.trim()
+
+    const init = await initializePayment({
+      orderNumber,
+      provider,
+      email,
+      alatpayChannel: provider === 'alatpay' ? alatpayChannel : undefined,
+    })
+    if (!init.ok || !init.reference) {
+      setPlacing(false)
+      cart.clear()
+      toast(
+        init.reason ?? 'Your order was placed, but the payment could not start — retry it from the confirmation page.',
+        'error',
+      )
+      navigate(`/order-confirmation/${orderNumber}`)
+      return
+    }
+
+    stashPaymentContext(orderNumber, {
+      reference: init.reference,
+      provider,
+      email,
+      amount: init.amount,
+      purpose,
+      virtualAccount: init.virtualAccount,
+    })
+
+    if (init.mode === 'redirect' && init.authorizationUrl) {
+      cart.clear()
+      window.location.href = init.authorizationUrl
+      return
+    }
+
+    if (init.mode === 'bank-transfer') {
+      setPlacing(false)
+      cart.clear()
+      navigate(`/order-confirmation/${orderNumber}?reference=${encodeURIComponent(init.reference)}`)
+      return
+    }
+
+    // ALATPay hosted popup — the onTransaction response is only a hint;
+    // verify-payment on the confirmation page is authoritative.
+    let popupResolved = false
+    try {
+      await launchAlatpayPopup({
+        params: init.alatpay!,
+        amount: init.amount ?? 0,
+        reference: init.reference,
+        metadata: { orderNumber },
+        onTransaction: (response) => {
+          popupResolved = true
+          const transactionId =
+            typeof response?.transactionId === 'string' ? response.transactionId : undefined
+          stashPaymentContext(orderNumber, {
+            reference: init.reference!,
+            provider,
+            email,
+            amount: init.amount,
+            transactionId,
+            purpose,
+          })
+          cart.clear()
+          navigate(
+            `/order-confirmation/${orderNumber}?reference=${encodeURIComponent(init.reference!)}` +
+              (transactionId ? `&transactionId=${encodeURIComponent(transactionId)}` : ''),
+          )
+        },
+        onClose: () => {
+          if (popupResolved) return
+          popupResolved = true
+          setPlacing(false)
+          cart.clear()
+          navigate(`/order-confirmation/${orderNumber}?reference=${encodeURIComponent(init.reference!)}`)
+        },
+      })
+    } catch {
+      setPlacing(false)
+      cart.clear()
+      toast('The payment window could not open — retry from the confirmation page.', 'error')
+      navigate(`/order-confirmation/${orderNumber}?reference=${encodeURIComponent(init.reference)}`)
+    }
   }
 
   if (cart.lines.length === 0) {
@@ -243,14 +350,67 @@ export function CheckoutPage() {
                 </button>
               ))}
             </div>
+            {values.paymentMethod === 'alatpay' && (
+              <div className="mt-4 flex flex-col gap-2" role="radiogroup" aria-label="ALATPay payment channel">
+                {(
+                  [
+                    { id: 'popup' as AlatpayChannel, label: 'Pay now', note: 'Secure ALATPay checkout — card, transfer or USSD.' },
+                    { id: 'bank-transfer' as AlatpayChannel, label: 'Bank transfer', note: 'Get a dedicated virtual account number for this order.' },
+                  ] as const
+                ).map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={alatpayChannel === c.id}
+                    onClick={() => setAlatpayChannel(c.id)}
+                    className={cx(
+                      'flex items-start gap-3 rounded-control border px-4 py-3 text-left transition-colors',
+                      alatpayChannel === c.id ? 'border-ink bg-canvas' : 'border-line hover:border-line-strong',
+                    )}
+                  >
+                    <span className={cx('mt-0.5 size-3.5 shrink-0 rounded-full border-4', alatpayChannel === c.id ? 'border-accent' : 'border-line-strong')} />
+                    <span>
+                      <span className="block text-xs font-semibold">{c.label}</span>
+                      <span className="mt-0.5 block text-xs text-muted">{c.note}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
             {isCod && (
-              <p className="mt-4 flex gap-2 rounded-control border border-warning/30 bg-warning-soft p-3.5 text-xs text-warning">
-                <Info className="size-4 shrink-0" />
-                Pay-on-delivery needs a {formatNaira(codFee)} commitment fee (25%) paid online now; the balance is due when your order arrives.
-              </p>
+              <div className="mt-4 flex flex-col gap-3">
+                <p className="flex gap-2 rounded-control border border-warning/30 bg-warning-soft p-3.5 text-xs text-warning">
+                  <Info className="size-4 shrink-0" />
+                  Pay-on-delivery needs a {formatNaira(codFee)} commitment fee (25%) paid online now; the balance is due when your order arrives.
+                </p>
+                <div role="radiogroup" aria-label="Commitment fee payment provider" className="grid gap-2 sm:grid-cols-2">
+                  {(
+                    [
+                      { id: 'alatpay' as PaymentProviderId, label: 'Pay fee with ALATPay', note: 'Recommended' },
+                      { id: 'bachs' as PaymentProviderId, label: 'Pay fee with Bachs', note: 'Alternative' },
+                    ] as const
+                  ).map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={codFeeProvider === p.id}
+                      onClick={() => setCodFeeProvider(p.id)}
+                      className={cx(
+                        'rounded-control border px-4 py-3 text-left transition-colors',
+                        codFeeProvider === p.id ? 'border-ink bg-canvas' : 'border-line hover:border-line-strong',
+                      )}
+                    >
+                      <span className="block text-xs font-semibold">{p.label}</span>
+                      <span className="mt-0.5 block text-xs text-muted">{p.note}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
             <p className="mt-4 text-xs text-muted">
-              Phase 1 preview — no real payment is taken and no live order is created.
+              Payments are processed securely by {values.paymentMethod === 'bachs' ? 'Bachs' : 'ALATPay'} — card details never touch Modave.
             </p>
           </SectionCard>
         </div>

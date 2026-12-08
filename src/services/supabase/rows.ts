@@ -63,7 +63,7 @@ export interface SettingsRow {
     phone?: string; instructions?: string
   }
   payments: {
-    paystackEnabled?: boolean; bankTransferEnabled?: boolean; codEnabled?: boolean;
+    alatpayEnabled?: boolean; bachsEnabled?: boolean; codEnabled?: boolean;
     codAllowedStates?: string[]; codCommitmentPercent?: number; preferredProvider?: string
   }
   social: { facebook?: string; instagram?: string; x?: string; tiktok?: string } | null
