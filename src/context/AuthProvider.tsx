@@ -21,6 +21,7 @@ export interface AuthContextValue {
   signUp: (name: string, email: string, password: string) => Promise<{ ok: boolean; reason?: string }>
   signOut: () => Promise<void>
   requestPasswordReset: (email: string) => Promise<{ ok: boolean; reason?: string }>
+  updatePassword: (password: string) => Promise<{ ok: boolean; reason?: string }>
   updateProfile: (patch: { fullName?: string; phone?: string }) => Promise<{ ok: boolean; reason?: string }>
 }
 
@@ -91,6 +92,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   )
 
+  const updatePassword = useCallback(
+    (password: string) => authService.updatePassword(password),
+    [],
+  )
+
   const updateProfile = useCallback(async (patch: { fullName?: string; phone?: string }) => {
     const result = await authService.updateProfile(patch)
     if (result.ok && result.session) setSession(result.session)
@@ -107,9 +113,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signUp,
       signOut,
       requestPasswordReset,
+      updatePassword,
       updateProfile,
     }),
-    [session, isReady, signIn, signInWithGoogle, signUp, signOut, requestPasswordReset, updateProfile],
+    [session, isReady, signIn, signInWithGoogle, signUp, signOut, requestPasswordReset, updatePassword, updateProfile],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

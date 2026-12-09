@@ -68,12 +68,21 @@ export interface SettingsRow {
     alatpayEnabled?: boolean; bachsEnabled?: boolean; codEnabled?: boolean;
     codAllowedStates?: string[]; codCommitmentPercent?: number; preferredProvider?: string
   }
-  social: { facebook?: string; instagram?: string; x?: string; tiktok?: string } | null
+  social: {
+    facebook?: string; instagram?: string; x?: string; tiktok?: string; youtube?: string
+  } | null
+  contact: {
+    businessEmail?: string; whatsapp?: string; supportHours?: string
+  } | null
+  branding: {
+    tagline?: string; description?: string; logoUrl?: string; faviconUrl?: string
+  } | null
 }
 
 export interface ProfileRow {
   id: string
   full_name: string
+  email: string
   phone: string | null
   role: 'customer' | 'manager' | 'content_manager' | 'admin' | 'super_admin'
   status: 'active' | 'suspended'
@@ -101,6 +110,13 @@ export interface OrderRow {
   total: number
   coupon_code: string | null
   notes: string | null
+  admin_notes: string | null
+  cod_commitment_fee: number | null
+  cod_balance: number | null
+  commitment_fee_status: 'pending' | 'paid' | 'waived' | null
+  tracking_number: string | null
+  carrier_name: string | null
+  tracking_url: string | null
   created_at: string
   updated_at: string
   order_items: Array<{
@@ -118,4 +134,63 @@ export interface OrderRow {
     description: string | null
     created_at: string
   }>
+}
+
+export interface CouponRow {
+  id: string
+  code: string
+  description: string | null
+  discount_type: 'percentage' | 'fixed'
+  discount_value: number
+  minimum_purchase: number | null
+  maximum_discount: number | null
+  usage_limit: number | null
+  used_count: number
+  start_date: string | null
+  end_date: string | null
+  active: boolean
+}
+
+export interface BannerRow {
+  id: string
+  title: string
+  subtitle: string | null
+  image_url: string
+  link_url: string | null
+  placement: 'hero' | 'promo' | 'category' | 'footer'
+  sort_order: number
+  active: boolean
+}
+
+export interface AdExpenseRow {
+  id: string
+  campaign: string
+  channel: string
+  amount: number
+  spent_on: string
+  notes: string | null
+  created_at: string
+}
+
+export interface NotificationRow {
+  id: string
+  user_id: string | null
+  title: string
+  message: string
+  type: 'order' | 'promo' | 'system' | 'wishlist' | 'account'
+  audience: 'all' | 'customers' | 'staff'
+  sent: boolean
+  created_at: string
+}
+
+export interface AuditLogRow {
+  id: string
+  actor_id: string | null
+  actor_name: string
+  actor_role: string | null
+  action: string
+  entity: string | null
+  entity_id: string | null
+  detail: string | null
+  created_at: string
 }

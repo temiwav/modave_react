@@ -50,10 +50,10 @@ export const toProduct = (r: ProductRow): Product => ({
   createdAt: r.created_at,
 })
 
-export const toCustomer = (r: ProfileRow, email: string): Customer => ({
+export const toCustomer = (r: ProfileRow, email?: string): Customer => ({
   id: r.id,
-  name: r.full_name || email.split('@')[0] || 'Customer',
-  email,
+  name: r.full_name || (email ?? r.email).split('@')[0] || 'Customer',
+  email: email ?? r.email,
   phone: r.phone ?? undefined,
   status: r.status,
   role: r.role,
@@ -89,6 +89,17 @@ export const toStoreSettings = (r: SettingsRow): StoreSettings => ({
     preferredProvider: r.payments?.preferredProvider === 'bachs' ? 'bachs' : 'alatpay',
   },
   social: r.social ?? undefined,
+  contact: {
+    businessEmail: r.contact?.businessEmail,
+    whatsapp: r.contact?.whatsapp,
+    supportHours: r.contact?.supportHours,
+  },
+  branding: {
+    tagline: r.branding?.tagline,
+    description: r.branding?.description,
+    logoUrl: r.branding?.logoUrl,
+    faviconUrl: r.branding?.faviconUrl,
+  },
 })
 
 export const toOrder = (r: OrderRow): Order => ({
@@ -123,6 +134,13 @@ export const toOrder = (r: OrderRow): Order => ({
   shippingAddress: r.shipping_address ?? undefined,
   couponCode: r.coupon_code ?? undefined,
   notes: r.notes ?? undefined,
+  adminNotes: r.admin_notes ?? undefined,
+  trackingNumber: r.tracking_number ?? undefined,
+  carrierName: r.carrier_name ?? undefined,
+  trackingUrl: r.tracking_url ?? undefined,
+  codCommitmentFee: r.cod_commitment_fee ?? undefined,
+  codBalance: r.cod_balance ?? undefined,
+  commitmentFeeStatus: r.commitment_fee_status ?? undefined,
   timeline: (r.order_events ?? [])
     .slice()
     .sort((a, b) => a.created_at.localeCompare(b.created_at))

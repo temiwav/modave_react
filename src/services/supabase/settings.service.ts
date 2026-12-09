@@ -29,8 +29,27 @@ export const supabaseSettingsService = {
     if (patch.pickup !== undefined) row.pickup = patch.pickup
     if (patch.payments !== undefined) row.payments = patch.payments
     if (patch.social !== undefined) row.social = patch.social
+    if (patch.contact !== undefined) row.contact = patch.contact
+    if (patch.branding !== undefined) row.branding = patch.branding
     const { error } = await supabase().from('store_settings').update(row).eq('id', true)
     if (error) throw error
     return { ok: true }
   },
+}
+
+/** Storefront contact form → contact_messages (public insert via RLS). */
+export async function submitContactMessage(input: {
+  name: string
+  email: string
+  subject: string
+  message: string
+}): Promise<{ ok: boolean; reason?: string }> {
+  const { error } = await supabase().from('contact_messages').insert({
+    name: input.name.trim(),
+    email: input.email.trim(),
+    subject: input.subject.trim(),
+    message: input.message.trim(),
+  })
+  if (error) return { ok: false, reason: error.message }
+  return { ok: true }
 }

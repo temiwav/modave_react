@@ -171,3 +171,48 @@ export function DataTable({
 }
 
 export const tdCls = 'px-4 py-3.5 align-middle'
+
+/* ---------- Async data states — every admin page shares these ---------- */
+
+export function AdminLoading({ label = 'Loading' }: { label?: string }) {
+  return (
+    <div className="flex items-center gap-3 rounded-card-lg border border-line bg-paper p-8 text-sm text-muted">
+      <span className="size-4 animate-spin rounded-full border-2 border-line border-t-accent" />
+      {label}…
+    </div>
+  )
+}
+
+export function AdminError({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  return (
+    <div className="rounded-card-lg border border-danger/30 bg-danger-soft p-8 text-center">
+      <p className="text-sm font-medium text-danger">{message}</p>
+      <p className="mt-1 text-xs text-muted">
+        Check your staff permissions and connection, then retry.
+      </p>
+      {onRetry && (
+        <button type="button" className="btn btn-outline btn-sm mt-4" onClick={onRetry}>
+          Retry
+        </button>
+      )}
+    </div>
+  )
+}
+
+export function AdminEmpty({
+  title,
+  message,
+  action,
+}: {
+  title: string
+  message?: string
+  action?: ReactNode
+}) {
+  return (
+    <div className="rounded-card-lg border border-dashed border-line bg-paper p-10 text-center">
+      <p className="font-medium">{title}</p>
+      {message && <p className="mt-1 text-sm text-muted">{message}</p>}
+      {action && <div className="mt-4">{action}</div>}
+    </div>
+  )
+}

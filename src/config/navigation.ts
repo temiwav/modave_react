@@ -70,10 +70,10 @@ export const adminNav: ReadonlyArray<{
   { href: '/admin/coupons', label: 'Coupons', icon: 'TicketPercent', roles: ['manager', 'admin', 'super_admin'] },
   { href: '/admin/banners', label: 'Banners', icon: 'Image' },
   { href: '/admin/ads', label: 'Ads & Expenses', icon: 'Megaphone', roles: ['manager', 'admin', 'super_admin'] },
-  { href: '/admin/notifications', label: 'Notifications', icon: 'Bell' },
+  { href: '/admin/notifications', label: 'Notifications', icon: 'Bell', roles: ['manager', 'admin', 'super_admin'] },
   { href: '/admin/analytics', label: 'Analytics', icon: 'ChartLine', roles: ['manager', 'admin', 'super_admin'] },
   { href: '/admin/integrations', label: 'Payments', icon: 'CreditCard', roles: ADMIN_ROLES },
   { href: '/admin/staff', label: 'Staff & roles', icon: 'ShieldCheck', roles: ADMIN_ROLES },
   { href: '/admin/settings', label: 'Settings', icon: 'Settings', roles: ['manager', 'admin', 'super_admin'] },
-  { href: '/admin/audit-logs', label: 'Audit log', icon: 'ScrollText' },
+  { href: '/admin/audit-logs', label: 'Audit log', icon: 'ScrollText', roles: ADMIN_ROLES },
 ]

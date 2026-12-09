@@ -180,6 +180,13 @@ export interface Order {
   shippingAddress?: Address
   couponCode?: string
   notes?: string
+  adminNotes?: string
+  trackingNumber?: string
+  carrierName?: string
+  trackingUrl?: string
+  codCommitmentFee?: number
+  codBalance?: number
+  commitmentFeeStatus?: 'pending' | 'paid' | 'waived'
   timeline?: OrderTimelineEntry[]
   createdAt: string
   updatedAt?: string
@@ -298,7 +305,24 @@ export interface StoreSettings {
     codCommitmentPercent: number
     preferredProvider: 'alatpay' | 'bachs'
   }
-  social?: { facebook?: string; instagram?: string; x?: string; tiktok?: string }
+  social?: {
+    facebook?: string
+    instagram?: string
+    x?: string
+    tiktok?: string
+    youtube?: string
+  }
+  contact?: {
+    businessEmail?: string
+    whatsapp?: string
+    supportHours?: string
+  }
+  branding?: {
+    tagline?: string
+    description?: string
+    logoUrl?: string
+    faviconUrl?: string
+  }
 }
 
 export interface DashboardStats {

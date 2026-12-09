@@ -139,6 +139,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"contact_messages": {
+                  Row: {
+                    "created_at": string,"email": string,"handled": boolean,"id": string,"message": string,"name": string,"subject": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string,"handled"?: boolean,"id"?: string,"message": string,"name": string,"subject": string
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string,"handled"?: boolean,"id"?: string,"message"?: string,"name"?: string,"subject"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"coupon_redemptions": {
                   Row: {
                     "coupon_id": string,"created_at": string,"id": string,"order_id": string,"user_id": string | null
@@ -399,28 +413,28 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"full_name": string,"id": string,"phone": string | null,"role": string,"status": string,"updated_at": string
+                    "created_at": string,"email": string,"full_name": string,"id": string,"phone": string | null,"role": string,"status": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"full_name"?: string,"id": string,"phone"?: string | null,"role"?: string,"status"?: string,"updated_at"?: string
+                    "created_at"?: string,"email"?: string,"full_name"?: string,"id": string,"phone"?: string | null,"role"?: string,"status"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"full_name"?: string,"id"?: string,"phone"?: string | null,"role"?: string,"status"?: string,"updated_at"?: string
+                    "created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"phone"?: string | null,"role"?: string,"status"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
                   ]
                 },"store_settings": {
                   Row: {
-                    "address": string | null,"currency": string,"delivery_fees": NonNullable<Json>,"free_delivery_threshold": number,"id": boolean,"payments": NonNullable<Json>,"pickup": NonNullable<Json>,"social": NonNullable<Json>,"store_name": string,"support_email": string,"support_phone": string,"tax_rate": number,"updated_at": string
+                    "address": string | null,"branding": NonNullable<Json>,"contact": NonNullable<Json>,"currency": string,"delivery_fees": NonNullable<Json>,"free_delivery_threshold": number,"id": boolean,"payments": NonNullable<Json>,"pickup": NonNullable<Json>,"social": NonNullable<Json>,"store_name": string,"support_email": string,"support_phone": string,"tax_rate": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"currency"?: string,"delivery_fees"?: NonNullable<Json>,"free_delivery_threshold"?: number,"id"?: boolean,"payments"?: NonNullable<Json>,"pickup"?: NonNullable<Json>,"social"?: NonNullable<Json>,"store_name"?: string,"support_email"?: string,"support_phone"?: string,"tax_rate"?: number,"updated_at"?: string
+                    "address"?: string | null,"branding"?: NonNullable<Json>,"contact"?: NonNullable<Json>,"currency"?: string,"delivery_fees"?: NonNullable<Json>,"free_delivery_threshold"?: number,"id"?: boolean,"payments"?: NonNullable<Json>,"pickup"?: NonNullable<Json>,"social"?: NonNullable<Json>,"store_name"?: string,"support_email"?: string,"support_phone"?: string,"tax_rate"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "address"?: string | null,"currency"?: string,"delivery_fees"?: NonNullable<Json>,"free_delivery_threshold"?: number,"id"?: boolean,"payments"?: NonNullable<Json>,"pickup"?: NonNullable<Json>,"social"?: NonNullable<Json>,"store_name"?: string,"support_email"?: string,"support_phone"?: string,"tax_rate"?: number,"updated_at"?: string
+                    "address"?: string | null,"branding"?: NonNullable<Json>,"contact"?: NonNullable<Json>,"currency"?: string,"delivery_fees"?: NonNullable<Json>,"free_delivery_threshold"?: number,"id"?: boolean,"payments"?: NonNullable<Json>,"pickup"?: NonNullable<Json>,"social"?: NonNullable<Json>,"store_name"?: string,"support_email"?: string,"support_phone"?: string,"tax_rate"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     

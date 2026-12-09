@@ -1,9 +1,11 @@
-import { ChevronDown, Mail, MapPin, Phone } from 'lucide-react'
+import { ChevronDown, Clock3, Mail, MapPin, Phone } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { site } from '@/config/site'
 import { blogPosts, faqGroups } from '@/data/content'
 import { usePageMeta } from '@/hooks/usePageMeta'
+import { useStoreSettings } from '@/hooks/useStoreSettings'
+import { settingsService } from '@/services/settings'
 import { cx, formatDate } from '@/lib/format'
 import { Field, TextArea, TextInput } from '@/components/ui/forms'
 import { Breadcrumbs, EmptyState } from '@/components/ui/primitives'
@@ -72,10 +74,42 @@ export function AboutPage() {
 export function ContactPage() {
   usePageMeta({ title: 'Contact us' })
   const { toast } = useToast()
+  const { settings } = useStoreSettings()
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' })
+  const [busy, setBusy] = useState(false)
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }))
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    const res = await settingsService.submitContact(form)
+    setBusy(false)
+    if (res.ok) {
+      toast('Message sent — we will get back to you within one working day.', 'success')
+      setForm({ name: '', email: '', subject: '', message: '' })
+    } else {
+      toast(res.reason ?? 'Could not send your message — please try again.', 'error')
+    }
+  }
+
+  const email = settings?.contact?.businessEmail || settings?.supportEmail
+  const phone = settings?.supportPhone
+  const whatsapp = settings?.contact?.whatsapp
+  const hours = settings?.contact?.supportHours
+  const address = settings?.address
+  const social = Object.entries(settings?.social ?? {}).filter(([, v]) => !!v && v !== '#')
+  const cards = [
+    email && { icon: Mail, label: 'Email', value: email },
+    (phone || whatsapp) && {
+      icon: Phone,
+      label: 'Phone / WhatsApp',
+      value: [phone, whatsapp && `WhatsApp: ${whatsapp}`].filter(Boolean).join(' · '),
+    },
+    address && { icon: MapPin, label: 'Location', value: address },
+    hours && { icon: Clock3, label: 'Support hours', value: hours },
+  ].filter(Boolean) as Array<{ icon: typeof Mail; label: string; value: string }>
 
   return (
     <div className="container-page py-8 sm:py-10">
@@ -83,11 +117,7 @@ export function ContactPage() {
       <div className="mt-10 grid items-start gap-10 lg:grid-cols-[1fr_360px]">
         <form
           className="rounded-card-lg border border-line bg-paper p-6 sm:p-8"
-          onSubmit={(e) => {
-            e.preventDefault()
-            toast('Message sent — we will get back to you within one working day.', 'success')
-            setForm({ name: '', email: '', subject: '', message: '' })
-          }}
+          onSubmit={(e) => void submit(e)}
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Your name" required>
@@ -107,15 +137,13 @@ export function ContactPage() {
               <TextArea required value={form.message} onChange={set('message')} placeholder="How can we help?" />
             </Field>
           </div>
-          <button type="submit" className="btn btn-primary mt-6">Send message</button>
+          <button type="submit" className="btn btn-primary mt-6" disabled={busy}>
+            {busy ? 'Sending…' : 'Send message'}
+          </button>
         </form>
 
         <aside className="flex flex-col gap-4">
-          {[
-            { icon: Mail, label: 'Email', value: site.email },
-            { icon: Phone, label: 'Phone / WhatsApp', value: site.phone },
-            { icon: MapPin, label: 'Location', value: site.address },
-          ].map(({ icon: Icon, label, value }) => (
+          {cards.map(({ icon: Icon, label, value }) => (
             <div key={label} className="flex items-start gap-3 rounded-card border border-line bg-paper p-4">
               <Icon className="mt-0.5 size-5 text-accent" />
               <div>
@@ -124,9 +152,26 @@ export function ContactPage() {
               </div>
             </div>
           ))}
-          <p className="rounded-card bg-canvas p-4 text-xs leading-relaxed text-muted">
-            Contact details are placeholders pending real business information — same as the original storefront.
-          </p>
+          {cards.length === 0 && (
+            <p className="rounded-card bg-canvas p-4 text-sm leading-relaxed text-muted">
+              Send us a message using the form — we reply within one working day.
+            </p>
+          )}
+          {social.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {social.map(([name, href]) => (
+                <a
+                  key={name}
+                  href={href}
+                  rel="noopener noreferrer"
+                  target="_blank"
+                  className="rounded-control border border-line px-3 py-2 text-xs font-semibold capitalize text-muted hover:text-ink"
+                >
+                  {name === 'x' ? 'X / Twitter' : name}
+                </a>
+              ))}
+            </div>
+          )}
         </aside>
       </div>
     </div>

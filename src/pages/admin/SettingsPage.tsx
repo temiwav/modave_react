@@ -80,6 +80,55 @@ export function AdminSettingsPage() {
           </div>
         </AdminCard>
 
+        <AdminCard title="Contact & social media">
+          <div className="grid gap-4">
+            <p className="text-xs text-muted">
+              Only fields with values appear on the storefront — cleared fields are hidden.
+            </p>
+            <Field label="Business email"><TextInput type="email" value={settings.contact?.businessEmail ?? ''} onChange={(e) => patch({ contact: { ...settings.contact, businessEmail: e.target.value } })} placeholder="sales@modave.shop" /></Field>
+            <Field label="WhatsApp number"><TextInput value={settings.contact?.whatsapp ?? ''} onChange={(e) => patch({ contact: { ...settings.contact, whatsapp: e.target.value } })} placeholder="+234…" /></Field>
+            <Field label="Support hours"><TextInput value={settings.contact?.supportHours ?? ''} onChange={(e) => patch({ contact: { ...settings.contact, supportHours: e.target.value } })} placeholder="Weekdays 9am – 6pm" /></Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Instagram"><TextInput value={settings.social?.instagram ?? ''} onChange={(e) => patch({ social: { ...settings.social, instagram: e.target.value } })} placeholder="https://instagram.com/…" /></Field>
+              <Field label="Facebook"><TextInput value={settings.social?.facebook ?? ''} onChange={(e) => patch({ social: { ...settings.social, facebook: e.target.value } })} placeholder="https://facebook.com/…" /></Field>
+              <Field label="TikTok"><TextInput value={settings.social?.tiktok ?? ''} onChange={(e) => patch({ social: { ...settings.social, tiktok: e.target.value } })} placeholder="https://tiktok.com/@…" /></Field>
+              <Field label="X / Twitter"><TextInput value={settings.social?.x ?? ''} onChange={(e) => patch({ social: { ...settings.social, x: e.target.value } })} placeholder="https://x.com/…" /></Field>
+              <Field label="YouTube" className="col-span-2"><TextInput value={settings.social?.youtube ?? ''} onChange={(e) => patch({ social: { ...settings.social, youtube: e.target.value } })} placeholder="https://youtube.com/@…" /></Field>
+            </div>
+            <div>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={saving === 'Contact & social'}
+                onClick={() => void save('Contact & social', { contact: settings.contact, social: settings.social })}
+              >
+                {saving === 'Contact & social' ? 'Saving…' : 'Save'}
+              </button>
+            </div>
+          </div>
+        </AdminCard>
+
+        <AdminCard title="Branding">
+          <div className="grid gap-4">
+            <Field label="Tagline"><TextInput value={settings.branding?.tagline ?? ''} onChange={(e) => patch({ branding: { ...settings.branding, tagline: e.target.value } })} placeholder="Portable power stations" /></Field>
+            <Field label="Store description" hint="Shown in the footer and SEO metadata">
+              <TextInput value={settings.branding?.description ?? ''} onChange={(e) => patch({ branding: { ...settings.branding, description: e.target.value } })} />
+            </Field>
+            <Field label="Logo URL"><TextInput value={settings.branding?.logoUrl ?? ''} onChange={(e) => patch({ branding: { ...settings.branding, logoUrl: e.target.value } })} placeholder="https://…/logo.svg" /></Field>
+            <Field label="Favicon URL"><TextInput value={settings.branding?.faviconUrl ?? ''} onChange={(e) => patch({ branding: { ...settings.branding, faviconUrl: e.target.value } })} placeholder="https://…/favicon.png" /></Field>
+            <div>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={saving === 'Branding'}
+                onClick={() => void save('Branding', { branding: settings.branding })}
+              >
+                {saving === 'Branding' ? 'Saving…' : 'Save'}
+              </button>
+            </div>
+          </div>
+        </AdminCard>
+
         <AdminCard title="Tax & pricing">
           <div className="grid gap-4">
             <Field label="Currency" hint="Whole-Naira store — no subunits"><TextInput value="NGN (₦)" disabled /></Field>

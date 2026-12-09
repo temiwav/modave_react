@@ -77,6 +77,10 @@ const mockAuthService = {
     appStore.set(STORAGE_KEYS.session, session)
     return { ok: true, session }
   },
+  async updatePassword(_password: string): Promise<AuthResult> {
+    await delay()
+    return { ok: true }
+  },
   async updateProfile(patch: { fullName?: string; phone?: string }): Promise<AuthResult> {
     await delay()
     const session = readSession()
@@ -105,6 +109,8 @@ export const authService = {
     isSupabaseConfigured() ? supabaseAuthService.signInWithGoogle() : mockAuthService.signInWithGoogle(),
   requestPasswordReset: (email: string) =>
     isSupabaseConfigured() ? supabaseAuthService.requestPasswordReset(email) : mockAuthService.requestPasswordReset(email),
+  updatePassword: (password: string) =>
+    isSupabaseConfigured() ? supabaseAuthService.updatePassword(password) : mockAuthService.updatePassword(password),
   updateProfile: (patch: { fullName?: string; phone?: string }) =>
     isSupabaseConfigured() ? supabaseAuthService.updateProfile(patch) : mockAuthService.updateProfile(patch),
 }

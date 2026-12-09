@@ -10,7 +10,6 @@ import {
   Menu,
   Package,
   ScrollText,
-  Search,
   Settings,
   ShieldCheck,
   ShoppingBag,
@@ -149,16 +148,16 @@ export function AdminShell() {
             <Menu className="size-5" />
           </button>
 
-          <div className="relative hidden w-full max-w-sm sm:block">
-            <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-faint" />
-            <input type="search" placeholder="Search…" aria-label="Search admin" className="field h-10 pl-10 text-xs" />
-          </div>
-
           <div className="ml-auto flex items-center gap-1.5">
-            <button type="button" aria-label="Notifications" className="relative flex size-10 items-center justify-center rounded-control text-ink hover:bg-canvas-deep">
-              <Bell className="size-5" />
-              <span className="absolute top-2 right-2 size-2 rounded-full bg-accent" />
-            </button>
+            {role !== 'content_manager' && (
+              <Link
+                to="/admin/notifications"
+                aria-label="Notifications"
+                className="flex size-10 items-center justify-center rounded-control text-ink hover:bg-canvas-deep"
+              >
+                <Bell className="size-5" />
+              </Link>
+            )}
             <div className="ml-1 flex items-center gap-2.5 rounded-control border border-line py-1.5 pr-3.5 pl-1.5">
               <span className="flex size-8 items-center justify-center rounded-full bg-ink font-display text-xs font-bold text-white">{initials}</span>
               <div className="hidden sm:block">

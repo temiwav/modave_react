@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { isStaffRole } from '@/config/navigation'
 import { isSupabaseConfigured } from '@/lib/supabase'
@@ -40,6 +40,8 @@ export function AdminLoginPage() {
       // and the staff Edge Functions; this check only gates the UI.
       const role = result.session?.customer.role
       if (!isStaffRole(role)) {
+        // Never leave a customer session live inside the admin console.
+        await authService.signOut()
         setErrors({ form: 'This account does not have administrator access.' })
         return
       }
@@ -72,6 +74,11 @@ export function AdminLoginPage() {
             {busy && <Spinner className="size-4 border-white/30 border-t-white" />}
             Sign in
           </button>
+          <p className="text-center text-xs">
+            <Link to="/forgot-password" className="text-accent underline-offset-2 hover:underline">
+              Forgot your password?
+            </Link>
+          </p>
           {!isSupabaseConfigured() && (
             <p className="text-center text-xs text-muted">Demo — any credentials continue to the dashboard.</p>
           )}

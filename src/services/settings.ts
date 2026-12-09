@@ -1,6 +1,6 @@
 import { storeSettings } from '@/data/admin'
 import { withFallback } from '@/lib/supabase'
-import { supabaseSettingsService } from '@/services/supabase/settings.service'
+import { submitContactMessage, supabaseSettingsService } from '@/services/supabase/settings.service'
 import type { StoreSettings } from '@/types'
 
 /**
@@ -25,4 +25,10 @@ export const settingsService = {
   get: () => withFallback(() => supabaseSettingsService.get(), () => mockSettingsService.get()),
   update: (patch: Partial<StoreSettings>) =>
     withFallback(() => supabaseSettingsService.update(patch), () => mockSettingsService.update(patch)),
+  /** Contact form — real insert when configured; demo mode accepts silently. */
+  submitContact: (input: { name: string; email: string; subject: string; message: string }) =>
+    withFallback(() => submitContactMessage(input), async () => {
+      await delay()
+      return { ok: true as const }
+    }),
 }

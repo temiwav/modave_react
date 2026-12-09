@@ -1,16 +1,29 @@
 import { categories } from '@/data/categories'
 import { brands } from '@/data/brands'
 import { products as seedProducts } from '@/data/products'
-import { withFallback } from '@/lib/supabase'
+import { isSupabaseConfigured, withFallback } from '@/lib/supabase'
 import {
+  supabaseAdminAds,
+  supabaseAdminAudit,
+  supabaseAdminBanners,
   supabaseAdminCatalog,
+  supabaseAdminCoupons,
+  supabaseAdminCustomers,
+  supabaseAdminNotifications,
+  supabaseAdminOrders,
+  supabaseAdminStats,
+  supabaseAdminTaxonomy,
   supabaseCredentialService,
   supabaseStaffService,
   type AdminCatalogService,
+  type AdminDashboardData,
+  type AdminCustomer,
   type ProductImageRow,
   type Taxonomy,
 } from '@/services/supabase/admin.service'
 import type { Product } from '@/types'
+
+export type { AdminCustomer }
 
 const delay = (ms = 60) => new Promise((r) => setTimeout(r, ms))
 
@@ -27,6 +40,7 @@ const mockAdminCatalog: AdminCatalogService = {
     return {
       categories: categories.map((c) => ({ ...c, uuid: c.id })),
       brands: brands.map((b) => ({ ...b, uuid: b.id })),
+      productCounts: {},
     }
   },
   async createProduct(input) {
@@ -179,4 +193,74 @@ export const credentialService = {
       () => supabaseCredentialService.remove(provider, key),
       async () => ({ ok: false as const, reason: 'Credential management requires the live Supabase backend.' }),
     ),
+}
+
+/**
+ * Ops modules — strict: these never fall back to mock data. In demo mode
+ * (Supabase unconfigured) they fail honestly; when configured, RLS errors
+ * surface to the page instead of being masked by fake rows.
+ */
+const requireBackend = () => {
+  if (!isSupabaseConfigured()) throw new Error('This module requires the live Supabase backend.')
+}
+
+export const adminOrders = {
+  list: () => (requireBackend(), supabaseAdminOrders.list()),
+  get: (id: string) => (requireBackend(), supabaseAdminOrders.get(id)),
+  transition: (id: string, status: Parameters<typeof supabaseAdminOrders.transition>[1], detail?: string) =>
+    (requireBackend(), supabaseAdminOrders.transition(id, status, detail)),
+  updateFulfilment: (id: string, patch: Parameters<typeof supabaseAdminOrders.updateFulfilment>[1]) =>
+    (requireBackend(), supabaseAdminOrders.updateFulfilment(id, patch)),
+}
+
+export const adminCustomers = {
+  list: (): Promise<AdminCustomer[]> => (requireBackend(), supabaseAdminCustomers.list()),
+  listOrders: (userId: string) => (requireBackend(), supabaseAdminCustomers.listOrders(userId)),
+  setStatus: (userId: string, status: 'active' | 'suspended') =>
+    (requireBackend(), supabaseAdminCustomers.setStatus(userId, status)),
+}
+
+export const adminCoupons = {
+  list: () => (requireBackend(), supabaseAdminCoupons.list()),
+  upsert: (c: Parameters<typeof supabaseAdminCoupons.upsert>[0], id?: string) =>
+    (requireBackend(), supabaseAdminCoupons.upsert(c, id)),
+  remove: (id: string) => (requireBackend(), supabaseAdminCoupons.remove(id)),
+}
+
+export const adminBanners = {
+  list: () => (requireBackend(), supabaseAdminBanners.list()),
+  upsert: (b: Parameters<typeof supabaseAdminBanners.upsert>[0], id?: string) =>
+    (requireBackend(), supabaseAdminBanners.upsert(b, id)),
+  remove: (id: string) => (requireBackend(), supabaseAdminBanners.remove(id)),
+  uploadImage: (file: File) => (requireBackend(), supabaseAdminBanners.uploadImage(file)),
+}
+
+export const adminAds = {
+  list: () => (requireBackend(), supabaseAdminAds.list()),
+  create: (a: Parameters<typeof supabaseAdminAds.create>[0]) => (requireBackend(), supabaseAdminAds.create(a)),
+  remove: (id: string) => (requireBackend(), supabaseAdminAds.remove(id)),
+}
+
+export const adminNotifications = {
+  list: () => (requireBackend(), supabaseAdminNotifications.list()),
+  create: (n: Parameters<typeof supabaseAdminNotifications.create>[0]) =>
+    (requireBackend(), supabaseAdminNotifications.create(n)),
+  remove: (id: string) => (requireBackend(), supabaseAdminNotifications.remove(id)),
+}
+
+export const adminStats = {
+  dashboard: (): Promise<AdminDashboardData> => (requireBackend(), supabaseAdminStats.dashboard()),
+}
+
+export const adminAudit = {
+  list: () => (requireBackend(), supabaseAdminAudit.list()),
+}
+
+export const adminTaxonomy = {
+  upsertCategory: (c: Parameters<typeof supabaseAdminTaxonomy.upsertCategory>[0], id?: string) =>
+    (requireBackend(), supabaseAdminTaxonomy.upsertCategory(c, id)),
+  removeCategory: (id: string) => (requireBackend(), supabaseAdminTaxonomy.removeCategory(id)),
+  upsertBrand: (b: Parameters<typeof supabaseAdminTaxonomy.upsertBrand>[0], id?: string) =>
+    (requireBackend(), supabaseAdminTaxonomy.upsertBrand(b, id)),
+  removeBrand: (id: string) => (requireBackend(), supabaseAdminTaxonomy.removeBrand(id)),
 }

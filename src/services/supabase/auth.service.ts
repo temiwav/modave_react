@@ -100,9 +100,16 @@ export const supabaseAuthService = {
 
   async requestPasswordReset(email: string): Promise<AuthResult> {
     const { error } = await supabase().auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/login`,
+      redirectTo: `${window.location.origin}/reset-password`,
     })
     if (error) return { ok: false, reason: 'Enter a valid email address.' }
+    return { ok: true }
+  },
+
+  /** Set a new password — requires a recovery session (from the email link). */
+  async updatePassword(password: string): Promise<AuthResult> {
+    const { error } = await supabase().auth.updateUser({ password })
+    if (error) return { ok: false, reason: error.message }
     return { ok: true }
   },
 
