@@ -20,6 +20,7 @@ import {
 } from '@/lib/validation'
 import { orderService } from '@/services/orders'
 import {
+  alatpayParams,
   initializePayment,
   launchAlatpayPopup,
   stashPaymentContext,
@@ -172,6 +173,10 @@ export function CheckoutPage() {
     const purpose = paymentMethod === 'cash-on-delivery' ? 'commitment' : 'payment'
     const email = values.email.trim()
 
+    // Stash before init so a failed start still leaves enough context for
+    // the confirmation page to offer a retry (provider + guest email).
+    stashPaymentContext(orderNumber, { provider, email, purpose })
+
     const init = await initializePayment({
       orderNumber,
       provider,
@@ -185,7 +190,7 @@ export function CheckoutPage() {
         init.reason ?? 'Your order was placed, but the payment could not start — retry it from the confirmation page.',
         'error',
       )
-      navigate(`/order-confirmation/${orderNumber}`)
+      navigate(`/order-confirmation/${orderNumber}?payment=failed`)
       return
     }
 
@@ -215,8 +220,10 @@ export function CheckoutPage() {
     // verify-payment on the confirmation page is authoritative.
     let popupResolved = false
     try {
+      const params = alatpayParams(init)
+      if (!params) throw new Error('Missing ALATPay launch parameters.')
       await launchAlatpayPopup({
-        params: init.alatpay!,
+        params,
         amount: init.amount ?? 0,
         reference: init.reference,
         metadata: { orderNumber },

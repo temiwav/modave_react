@@ -1,6 +1,6 @@
 import { orderByNumber, ordersByCustomer } from '@/data/orders'
 import { appStore, STORAGE_KEYS } from '@/lib/storage'
-import { withFallback } from '@/lib/supabase'
+import { isSupabaseConfigured, withFallback } from '@/lib/supabase'
 import { supabaseOrderService } from '@/services/supabase/orders.service'
 import type { Address, CartLine, Order } from '@/types'
 
@@ -128,8 +128,21 @@ const mockOrderService: OrderService = {
 }
 
 export const orderService: OrderService = {
-  placeOrder: (input) =>
-    withFallback(() => supabaseOrderService.placeOrder(input), () => mockOrderService.placeOrder(input)),
+  /**
+   * Strict when Supabase is configured — a failed create-order must surface
+   * as an error, never become a phantom localStorage order that the
+   * confirmation page would render as a success. Mock orders exist only in
+   * unconfigured (demo) mode.
+   */
+  placeOrder: async (input) => {
+    if (!isSupabaseConfigured()) return mockOrderService.placeOrder(input)
+    try {
+      return await supabaseOrderService.placeOrder(input)
+    } catch (error) {
+      console.warn('[supabase] create-order failed:', error)
+      return { ok: false, reason: 'We could not reach the checkout service — please try again.' }
+    }
+  },
   trackOrder: (orderNumber, email) =>
     withFallback(() => supabaseOrderService.trackOrder(orderNumber, email), () => mockOrderService.trackOrder(orderNumber, email)),
   getByNumber: (orderNumber) =>

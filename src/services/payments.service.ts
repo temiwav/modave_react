@@ -42,10 +42,23 @@ export interface InitializePaymentResult {
   currency?: string
   /** ALATPay popup params (publishable). */
   alatpay?: AlatpayPopupParams
+  /** Legacy flat popup shape returned by earlier deployed functions. */
+  apiKey?: string
+  businessId?: string
+  customer?: AlatpayPopupParams['customer']
   /** Bachs hosted checkout URL. */
   authorizationUrl?: string
   /** ALATPay bank-transfer virtual account. */
   virtualAccount?: VirtualAccountDetails
+}
+
+/** Normalize the ALATPay popup params across response shapes. */
+export function alatpayParams(init: InitializePaymentResult): AlatpayPopupParams | undefined {
+  if (init.alatpay) return init.alatpay
+  if (init.apiKey && init.businessId && init.customer) {
+    return { apiKey: init.apiKey, businessId: init.businessId, customer: init.customer }
+  }
+  return undefined
 }
 
 export async function initializePayment(
@@ -104,7 +117,8 @@ export async function verifyPayment(input: {
 // in sessionStorage so a hard refresh or a provider redirect still reconciles.
 
 export interface PaymentContext {
-  reference: string
+  /** Absent when the attempt failed before a reference was issued. */
+  reference?: string
   provider: PaymentProviderId
   email: string
   /** Verified amount due for this attempt (₦) — commitment fee for COD. */

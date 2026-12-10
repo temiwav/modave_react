@@ -119,7 +119,7 @@ export function providerEnabled(settings: PaymentsSettings, provider: PaymentPro
 
 export function appBaseUrl(): string {
   return (
-    (Deno.env.get('APP_BASE_URL') ?? Deno.env.get('SITE_URL') ?? 'https://modave.shop')
+    (Deno.env.get('APP_BASE_URL') ?? Deno.env.get('SITE_URL') ?? 'https://www.modave.shop')
       .replace(/\/$/, '')
   )
 }

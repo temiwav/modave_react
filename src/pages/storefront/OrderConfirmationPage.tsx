@@ -1,4 +1,4 @@
-import { CheckCircle2, Copy, Loader2, Package, Printer, ShieldAlert } from 'lucide-react'
+import { CheckCircle2, Clock, Copy, Loader2, Package, Printer, ShieldAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { paymentMethodLabel, deliveryMethodInfo } from '@/config/commerce'
@@ -7,7 +7,9 @@ import { usePageMeta } from '@/hooks/usePageMeta'
 import { useToast } from '@/context/ToastProvider'
 import { formatDateTime, formatNaira } from '@/lib/format'
 import { orderService } from '@/services/orders'
+import { settingsService } from '@/services/settings'
 import {
+  alatpayParams,
   initializePayment,
   launchAlatpayPopup,
   readPaymentContext,
@@ -15,6 +17,7 @@ import {
   verifyPayment,
   type AttemptStatus,
   type PaymentContext,
+  type PaymentProviderId,
 } from '@/services/payments.service'
 import { EmptyState, PageLoader, StatusBadge } from '@/components/ui/primitives'
 import { OrderTimeline } from '@/components/storefront/OrderTimeline'
@@ -33,9 +36,10 @@ export function OrderConfirmationPage() {
   const transactionId =
     searchParams.get('transactionId') ?? ctx?.transactionId ?? undefined
   const cancelled = searchParams.get('cancelled') === '1'
+  const failed = searchParams.get('payment') === 'failed'
 
   const [paymentStatus, setPaymentStatus] = useState<AttemptStatus | null>(
-    cancelled ? 'cancelled' : null,
+    cancelled ? 'cancelled' : failed ? 'failed' : null,
   )
   const [orderPaymentStatus, setOrderPaymentStatus] = useState<string>()
   const [checking, setChecking] = useState(false)
@@ -71,26 +75,57 @@ export function OrderConfirmationPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [order?.orderNumber])
 
+  const { data: storeSettings } = useAsync('store-settings', () => settingsService.get())
+
+  /** Retry needs provider + guest proof email — ctx supplies both when the
+   *  checkout stashed it; otherwise derive provider from the order/settings
+   *  and ask for the checkout email when it isn't known. */
+  const isCodOrder = order?.paymentMethod === 'cash-on-delivery'
+  const retryProvider: PaymentProviderId | undefined =
+    ctx?.provider ??
+    (isCodOrder
+      ? (storeSettings?.payments?.preferredProvider ?? 'bachs')
+      : (order?.paymentMethod === 'alatpay' || order?.paymentMethod === 'bachs'
+          ? order.paymentMethod
+          : undefined))
+  const knownEmail = ctx?.email || order?.customer.email || ''
+  const [retryEmail, setRetryEmail] = useState(knownEmail)
+
   /** Re-initialize an attempt after a failed/cancelled/expired payment. */
   const retryPayment = async () => {
-    if (!order || !ctx) return
+    if (!order || !retryProvider) return
+    const email = retryEmail.trim()
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      toast('Enter the email you used at checkout to continue.', 'warning')
+      return
+    }
     setRetrying(true)
     const init = await initializePayment({
       orderNumber: order.orderNumber,
-      provider: ctx.provider,
-      email: ctx.email,
+      provider: retryProvider,
+      email,
     })
     if (!init.ok || !init.reference) {
       setRetrying(false)
       toast(init.reason ?? 'Could not restart the payment.', 'error')
       return
     }
-    stashPaymentContext(order.orderNumber, { ...ctx, reference: init.reference })
+    const nextCtx: PaymentContext = {
+      ...ctx,
+      reference: init.reference,
+      provider: retryProvider,
+      email,
+      amount: init.amount,
+      purpose: ctx?.purpose ?? (isCodOrder ? 'commitment' : 'payment'),
+      virtualAccount: init.virtualAccount,
+    }
+    stashPaymentContext(order.orderNumber, nextCtx)
     if (init.mode === 'redirect' && init.authorizationUrl) {
       window.location.href = init.authorizationUrl
       return
     }
-    if (init.mode === 'bank-transfer' || !init.alatpay) {
+    const popupParams = alatpayParams(init)
+    if (init.mode === 'bank-transfer' || !popupParams) {
       setRetrying(false)
       window.location.assign(
         `/order-confirmation/${order.orderNumber}?reference=${encodeURIComponent(init.reference)}`,
@@ -99,14 +134,14 @@ export function OrderConfirmationPage() {
     }
     try {
       await launchAlatpayPopup({
-        params: init.alatpay,
+        params: popupParams,
         amount: init.amount ?? 0,
         reference: init.reference,
         metadata: { orderNumber: order.orderNumber },
         onTransaction: (response) => {
           const txnId =
             typeof response?.transactionId === 'string' ? response.transactionId : undefined
-          stashPaymentContext(order.orderNumber, { ...ctx, reference: init.reference!, transactionId: txnId })
+          stashPaymentContext(order.orderNumber, { ...nextCtx, transactionId: txnId })
           window.location.assign(
             `/order-confirmation/${order.orderNumber}?reference=${encodeURIComponent(init.reference!)}` +
               (txnId ? `&transactionId=${encodeURIComponent(txnId)}` : ''),
@@ -141,20 +176,84 @@ export function OrderConfirmationPage() {
     ...(order.tax > 0 ? [['Tax', formatNaira(order.tax)] as [string, string]] : []),
   ]
 
+  /**
+   * An order being placed is NOT a payment being made. Prepaid orders stay
+   * unpaid until verify-payment (or the webhook) settles them; COD orders
+   * are placed regardless but may still owe the commitment fee.
+   */
+  const effectivePaymentStatus = orderPaymentStatus ?? order.paymentStatus
+  const codFeeSettled =
+    order.commitmentFeeStatus === 'paid' ||
+    order.commitmentFeeStatus === 'waived' ||
+    effectivePaymentStatus === 'part-paid' ||
+    (ctx?.purpose === 'commitment' && paymentStatus === 'success')
+  const prepaidUnpaid =
+    !isCodOrder && paymentStatus !== 'success' && effectivePaymentStatus !== 'paid'
+  const commitmentPending = Boolean(isCodOrder) && !codFeeSettled
+
+  const retryCta = retryProvider ? (
+    <button
+      type="button"
+      className="font-semibold underline underline-offset-2"
+      onClick={() => void retryPayment()}
+      disabled={retrying}
+    >
+      {retrying ? 'Starting…' : 'Pay now'}
+    </button>
+  ) : null
+
   return (
     <div className="container-page py-10 sm:py-14">
       <div className="mx-auto max-w-3xl">
-        {/* Success header */}
-        <div className="text-center">
-          <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-success-soft">
-            <CheckCircle2 className="size-8 text-success" />
-          </span>
-          <h1 className="mt-4 font-display text-3xl font-bold sm:text-4xl">Thank you, {order.customer.name.split(' ')[0]}!</h1>
-          <p className="mt-2 text-sm text-muted">
-            Your order <span className="font-semibold text-ink">{order.orderNumber}</span> has been placed.
-            A confirmation will be sent to {order.customer.email}.
-          </p>
-        </div>
+        {/* Header — success framing only when the order doesn't owe money. */}
+        {prepaidUnpaid ? (
+          <div className="text-center">
+            <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-warning-soft">
+              <Clock className="size-8 text-warning" />
+            </span>
+            <h1 className="mt-4 font-display text-3xl font-bold sm:text-4xl">Payment required</h1>
+            <p className="mt-2 text-sm text-muted">
+              Your order <span className="font-semibold text-ink">{order.orderNumber}</span> is saved but unpaid —{' '}
+              {retryCta ? <>complete payment to confirm it. {retryCta}</> : 'track it to pay later.'}
+            </p>
+          </div>
+        ) : (
+          <div className="text-center">
+            <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-success-soft">
+              <CheckCircle2 className="size-8 text-success" />
+            </span>
+            <h1 className="mt-4 font-display text-3xl font-bold sm:text-4xl">Thank you, {order.customer.name.split(' ')[0] || 'there'}!</h1>
+            <p className="mt-2 text-sm text-muted">
+              Your order <span className="font-semibold text-ink">{order.orderNumber}</span> has been placed.
+              {order.customer.email ? ` A confirmation will be sent to ${order.customer.email}.` : ''}
+            </p>
+          </div>
+        )}
+
+        {/* COD commitment fee still outstanding — pay it to dispatch. */}
+        {commitmentPending && paymentStatus !== 'success' && (
+          <div className="mt-6 flex items-center gap-3 rounded-card-lg border border-warning/30 bg-warning-soft p-4 text-sm text-warning">
+            <ShieldAlert className="size-5 shrink-0" />
+            <p>
+              The commitment fee for this order has not been paid yet — it’s required before dispatch.{' '}
+              {retryCta}
+            </p>
+          </div>
+        )}
+
+        {/* Email needed for guest retry (order loaded without owner proof). */}
+        {retryProvider && !ctx?.email && !order.customer.email && (prepaidUnpaid || commitmentPending) && (
+          <div className="mt-4 flex items-center gap-2">
+            <input
+              type="email"
+              value={retryEmail}
+              onChange={(e) => setRetryEmail(e.target.value)}
+              placeholder="Email used at checkout"
+              aria-label="Email used at checkout"
+              className="field h-10 flex-1 text-xs"
+            />
+          </div>
+        )}
 
         {/* Payment state banner — authoritative result from verify-payment. */}
         {paymentStatus === 'success' && (
@@ -183,7 +282,7 @@ export function OrderConfirmationPage() {
             <ShieldAlert className="size-5 shrink-0" />
             <p>
               The payment {paymentStatus === 'cancelled' ? 'was cancelled' : paymentStatus === 'expired' ? 'expired' : 'did not go through'} — your order is saved and unpaid.
-              {ctx && (
+              {retryProvider && (
                 <>
                   {' '}
                   <button type="button" className="font-semibold underline underline-offset-2" onClick={() => void retryPayment()} disabled={retrying}>
