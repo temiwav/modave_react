@@ -291,21 +291,24 @@ export function CheckoutPage() {
     allowedStates.length > 0 &&
     !allowedStates.includes(norm(values.state))
   const codAvailable = paymentsCfg.codEnabled && !codStateRestricted
-  // If COD becomes ineligible while selected (state changed / settings
-  // loaded), the effective method falls back to the preferred provider.
-  const paymentMethod =
-    values.paymentMethod === 'cash-on-delivery' && !codAvailable
-      ? paymentsCfg.preferredProvider
-      : values.paymentMethod
-  const isCod = paymentMethod === 'cash-on-delivery'
-  const codFee = isCod ? Math.round((totals.total * codPercent) / 100) : 0
-  const codBalance = totals.total - codFee
-
   const visiblePaymentMethods = paymentMethods.filter((m) => {
     if (m.id === 'cash-on-delivery') return paymentsCfg.codEnabled
     if (m.id === 'bachs') return paymentsCfg.bachsEnabled
     return paymentsCfg.alatpayEnabled
   })
+  // If the selected method is disabled or COD is state-restricted, the
+  // effective method falls back to an enabled provider — never a hidden one.
+  const paymentMethod =
+    values.paymentMethod === 'cash-on-delivery'
+      ? codAvailable
+        ? 'cash-on-delivery'
+        : feeProvider
+      : visiblePaymentMethods.some((m) => m.id === values.paymentMethod)
+        ? (values.paymentMethod as PaymentProviderId)
+        : feeProvider
+  const isCod = paymentMethod === 'cash-on-delivery'
+  const codFee = isCod ? Math.round((totals.total * codPercent) / 100) : 0
+  const codBalance = totals.total - codFee
 
   return (
     <div className="container-page py-8 sm:py-10">

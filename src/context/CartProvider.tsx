@@ -41,7 +41,12 @@ export function useCart() {
   return ctx
 }
 
-const loadItems = () => sanitiseCartItems(appStore.get<unknown>(STORAGE_KEYS.cart, []))
+const loadItems = () => {
+  const stored = appStore.get<unknown>(STORAGE_KEYS.cart, [])
+  const clean = sanitiseCartItems(stored)
+  if (JSON.stringify(clean) !== JSON.stringify(stored)) appStore.set(STORAGE_KEYS.cart, clean)
+  return clean
+}
 
 /**
  * Cart is device-local (localStorage) in Phase 1 — same boundary the
