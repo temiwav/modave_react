@@ -1,10 +1,10 @@
 import { ArrowRight, BatteryCharging, PackageCheck, PlugZap, Sun } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { categories } from '@/data/categories'
-import { blogPosts } from '@/data/content'
-import { featuredProducts, products, productsByTag } from '@/data/products'
+import { useAsync } from '@/hooks/useAsync'
 import { usePageMeta } from '@/hooks/usePageMeta'
+import { catalogService } from '@/services/catalog'
+import type { BlogPost, Category, Product } from '@/types'
 import { ProductCarousel } from '@/components/product/ProductCarousel'
 import { ProductCard } from '@/components/product/ProductCard'
 
@@ -54,8 +54,9 @@ function Hero() {
 
 /* ---------- Category cards ---------- */
 
-function CategoryGrid() {
+function CategoryGrid({ categories }: { categories: Category[] }) {
   const featured = categories.filter((c) => c.featured)
+  if (!featured.length) return null
   return (
     <section className="section">
       <div className="container-page">
@@ -96,8 +97,8 @@ function CategoryGrid() {
 
 /* ---------- Featured products ---------- */
 
-function FeaturedSection() {
-  const featured = featuredProducts().slice(0, 8)
+function FeaturedSection({ products }: { products: Product[] }) {
+  const featured = products.filter((p) => p.featured).slice(0, 8)
   if (!featured.length) return null
   return (
     <section className="section pt-0">
@@ -207,8 +208,8 @@ function BuyingGuide() {
 
 /* ---------- Guides preview ---------- */
 
-function GuidesPreview() {
-  const posts = blogPosts.slice(0, 3)
+function GuidesPreview({ posts }: { posts: BlogPost[] }) {
+  if (!posts.length) return null
   return (
     <section className="section">
       <div className="container-page">
@@ -322,26 +323,31 @@ function Newsletter() {
 
 export function HomePage() {
   usePageMeta()
-  const bestSellers = productsByTag('best-seller').slice(0, 8)
-  const newArrivals = productsByTag('new').slice(0, 8)
+  const { data: all } = useAsync('home:products', () => catalogService.list())
+  const { data: categories } = useAsync('home:categories', () => catalogService.listCategories())
+  const { data: posts } = useAsync('home:blog', () => catalogService.listBlogPosts(3))
+
+  const products = all ?? []
+  const bestSellers = products.filter((p) => p.tags?.includes('best-seller')).slice(0, 8)
+  const newArrivals = products.filter((p) => p.tags?.includes('new')).slice(0, 8)
 
   return (
     <>
       <Hero />
-      <CategoryGrid />
-      <FeaturedSection />
+      <CategoryGrid categories={categories ?? []} />
+      <FeaturedSection products={products} />
       <PromoTiles />
       <ProductCarousel
         kicker="Customer favourites"
         title="Best Sellers"
-        products={bestSellers.length ? bestSellers : products.filter((p) => p.active !== false).slice(0, 8)}
+        products={bestSellers.length ? bestSellers : products.slice(0, 8)}
         viewAllHref="/shop"
       />
       <BuyingGuide />
       {newArrivals.length > 0 && (
         <ProductCarousel kicker="Just landed" title="New Arrivals" products={newArrivals} viewAllHref="/shop" />
       )}
-      <GuidesPreview />
+      <GuidesPreview posts={posts ?? []} />
       <DeliveryStrip />
       <Newsletter />
     </>

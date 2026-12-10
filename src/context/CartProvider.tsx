@@ -11,6 +11,7 @@ import {
 import {
   addItem,
   countItems,
+  isPurchasableProductId,
   removeItem,
   sanitiseCartItems,
   setItemQuantity,
@@ -98,6 +99,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const add = useCallback<CartContextValue['add']>(
     (product, quantity = 1, variant = {}) => {
+      if (!isPurchasableProductId(product.id)) {
+        return { items: itemsRef.current, added: false }
+      }
       const change = addItem(itemsRef.current, product, quantity, variant)
       remember({ [product.id]: product })
       commit(change.items)

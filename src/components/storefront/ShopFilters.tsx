@@ -1,6 +1,6 @@
 import { SlidersHorizontal, X } from 'lucide-react'
-import { brands } from '@/data/brands'
-import { categories } from '@/data/categories'
+import { useAsync } from '@/hooks/useAsync'
+import { catalogService } from '@/services/catalog'
 import {
   countActiveFilters,
   defaultFilters,
@@ -52,6 +52,8 @@ export function FilterPanel({
   onChange: (next: ProductFilters) => void
 }) {
   const set = (patch: Partial<ProductFilters>) => onChange({ ...filters, ...patch })
+  const { data: categories } = useAsync('filters:categories', () => catalogService.listCategories())
+  const { data: brands } = useAsync('filters:brands', () => catalogService.listBrands())
 
   return (
     <div>
@@ -69,7 +71,7 @@ export function FilterPanel({
       </div>
 
       <Section title="Category">
-        {categories.map((c) => (
+        {(categories ?? []).map((c) => (
           <CheckRow
             key={c.id}
             label={c.name}
@@ -117,7 +119,7 @@ export function FilterPanel({
       </Section>
 
       <Section title="Brand">
-        {brands.map((b) => (
+        {(brands ?? []).map((b) => (
           <CheckRow
             key={b.id}
             label={b.name}

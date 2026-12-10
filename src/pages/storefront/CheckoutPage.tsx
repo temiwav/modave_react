@@ -2,7 +2,6 @@ import { CheckCircle2, CreditCard, Info, MapPin, TicketPercent, Truck } from 'lu
 import { useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { paymentMethods, deliveryMethods, nigerianStates } from '@/config/commerce'
-import { coupons } from '@/data/admin'
 import { useAuth } from '@/context/AuthProvider'
 import { useCart } from '@/context/CartProvider'
 import { useToast } from '@/context/ToastProvider'
@@ -18,6 +17,7 @@ import {
   type CheckoutErrors,
   type CheckoutValues,
 } from '@/lib/validation'
+import { catalogService } from '@/services/catalog'
 import { orderService } from '@/services/orders'
 import {
   alatpayParams,
@@ -28,6 +28,7 @@ import {
   type PaymentProviderId,
 } from '@/services/payments.service'
 import { OrderSummaryCard } from '@/components/cart/OrderSummaryCard'
+import type { Coupon } from '@/types'
 import { Breadcrumbs, Spinner } from '@/components/ui/primitives'
 import { Field, TextArea, TextInput, Select } from '@/components/ui/forms'
 
@@ -66,7 +67,8 @@ export function CheckoutPage() {
   const [errors, setErrors] = useState<CheckoutErrors>({})
   const [placing, setPlacing] = useState(false)
   const [couponInput, setCouponInput] = useState('')
-  const [appliedCoupon, setAppliedCoupon] = useState<string>()
+  const [appliedCoupon, setAppliedCoupon] = useState<Coupon>()
+  const [couponBusy, setCouponBusy] = useState(false)
   /** Provider used to pay the COD commitment fee online. */
   const [codFeeProvider, setCodFeeProvider] = useState<PaymentProviderId>()
   /** ALATPay channel: hosted popup or a generated virtual account. */
@@ -103,9 +105,8 @@ export function CheckoutPage() {
   const subtotal = cart.lines.reduce((s, l) => s + l.lineTotal, 0)
 
   const discount = useMemo(() => {
-    if (!appliedCoupon) return 0
-    const coupon = coupons.find((c) => c.code === appliedCoupon && c.active)
-    if (!coupon) return 0
+    const coupon = appliedCoupon
+    if (!coupon?.active) return 0
     if (coupon.minimumPurchase && subtotal < coupon.minimumPurchase) return 0
     const raw = coupon.discountType === 'percentage' ? (subtotal * coupon.discountValue) / 100 : coupon.discountValue
     return Math.min(coupon.maximumDiscount ?? raw, raw)
@@ -113,20 +114,27 @@ export function CheckoutPage() {
 
   const totals = calculateTotals(cart.lines, values.state || undefined, values.deliveryMethod, discount)
 
-  const applyCoupon = () => {
-    const code = couponInput.trim().toUpperCase()
-    if (!code) return
-    const coupon = coupons.find((c) => c.code === code && c.active)
-    if (!coupon) {
-      toast('That coupon code is not valid.', 'error')
-      return
+  const applyCoupon = async () => {
+    const code = couponInput.trim()
+    if (!code || couponBusy) return
+    setCouponBusy(true)
+    try {
+      const coupon = await catalogService.getCouponByCode(code)
+      if (!coupon?.active) {
+        toast('That coupon code is not valid.', 'error')
+        return
+      }
+      if (coupon.minimumPurchase && subtotal < coupon.minimumPurchase) {
+        toast(`This coupon needs a minimum order of ${formatNaira(coupon.minimumPurchase)}.`, 'warning')
+        return
+      }
+      setAppliedCoupon(coupon)
+      toast(`Coupon ${coupon.code} applied.`, 'success')
+    } catch {
+      toast('Could not check that coupon right now — try again.', 'error')
+    } finally {
+      setCouponBusy(false)
     }
-    if (coupon.minimumPurchase && subtotal < coupon.minimumPurchase) {
-      toast(`This coupon needs a minimum order of ${formatNaira(coupon.minimumPurchase)}.`, 'warning')
-      return
-    }
-    setAppliedCoupon(code)
-    toast(`Coupon ${code} applied.`, 'success')
   }
 
   const placeOrder = async () => {
@@ -145,7 +153,7 @@ export function CheckoutPage() {
       deliveryMethod: values.deliveryMethod,
       deliveryEstimate: deliveryMethods.find((m) => m.id === values.deliveryMethod)?.estimate,
       shippingAddress: values.deliveryMethod === 'pickup' ? undefined : checkoutAddress(values),
-      couponCode: appliedCoupon,
+      couponCode: appliedCoupon?.code,
       notes: values.notes.trim() || undefined,
       idempotencyKey,
       totals,
@@ -527,7 +535,7 @@ export function CheckoutPage() {
               {appliedCoupon ? (
                 <div className="flex items-center justify-between rounded-control border border-success/30 bg-success-soft px-3.5 py-2.5 text-sm">
                   <span className="inline-flex items-center gap-2 font-medium text-success">
-                    <TicketPercent className="size-4" /> {appliedCoupon}
+                    <TicketPercent className="size-4" /> {appliedCoupon.code}
                   </span>
                   <button type="button" className="text-xs text-muted hover:text-danger" onClick={() => setAppliedCoupon(undefined)}>
                     Remove
@@ -543,7 +551,7 @@ export function CheckoutPage() {
                     aria-label="Coupon code"
                     className="field h-10 text-xs uppercase"
                   />
-                  <button type="button" className="btn btn-outline btn-sm" onClick={applyCoupon}>Apply</button>
+                  <button type="button" className="btn btn-outline btn-sm" disabled={couponBusy} onClick={() => void applyCoupon()}>{couponBusy ? 'Checking…' : 'Apply'}</button>
                 </div>
               )}
             </div>

@@ -1,9 +1,9 @@
 import { LayoutGrid, List, Search } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { categoryBySlug } from '@/data/categories'
-import { products } from '@/data/products'
+import { useAsync } from '@/hooks/useAsync'
 import { usePageMeta } from '@/hooks/usePageMeta'
+import { catalogService } from '@/services/catalog'
 import {
   countActiveFilters,
   defaultFilters,
@@ -22,7 +22,9 @@ const PER_PAGE = 12
 /** Shop + category listing — mirrors shop-left-sidebar pages. */
 export function ShopPage() {
   const { category } = useParams<{ category: string }>()
-  const cat = category ? categoryBySlug(category) : undefined
+  const { data: allCategories } = useAsync('categories', () => catalogService.listCategories())
+  const { data: allProducts } = useAsync('products', () => catalogService.list())
+  const cat = category ? allCategories?.find((c) => c.slug === category) : undefined
   const [searchParams, setSearchParams] = useSearchParams()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [filters, setFilters] = useState<ProductFilters>(() => ({
@@ -53,7 +55,7 @@ export function ShopPage() {
     setSearchParams(next, { replace: true })
   }
 
-  const filtered = useMemo(() => filterProducts(products, filters), [filters])
+  const filtered = useMemo(() => filterProducts(allProducts ?? [], filters), [allProducts, filters])
   const paged = useMemo(() => paginate(filtered, page, PER_PAGE), [filtered, page])
   const active = countActiveFilters(filters)
 

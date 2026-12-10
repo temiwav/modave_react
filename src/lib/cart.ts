@@ -1,5 +1,10 @@
 import { estimateDeliveryFee, LOW_STOCK_THRESHOLD } from '@/config/commerce'
+import { isSupabaseConfigured } from '@/lib/supabase'
 import type { CartItem, CartLine, DeliveryMethodId, Product } from '@/types'
+
+/** In live mode only real catalogue products (UUID ids) may enter the cart. */
+export const isPurchasableProductId = (id: string) =>
+  !isSupabaseConfigured() || /^[0-9a-f-]{36}$/i.test(id)
 
 export interface CartChange {
   items: CartItem[]
@@ -107,7 +112,7 @@ export function sanitiseCartItems(value: unknown): CartItem[] {
   return value.flatMap((entry) => {
     if (typeof entry !== 'object' || entry == null) return []
     const { productId, quantity, size, color } = entry as Record<string, unknown>
-    if (typeof productId !== 'string' || !productId) return []
+    if (typeof productId !== 'string' || !productId || !isPurchasableProductId(productId)) return []
     const qty = Number(quantity)
     if (!Number.isSafeInteger(qty) || qty <= 0) return []
     return [

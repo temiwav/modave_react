@@ -151,6 +151,29 @@ export interface CouponRow {
   active: boolean
 }
 
+export interface BlogPostRow {
+  id: string
+  slug: string
+  title: string
+  excerpt: string
+  content: string[]
+  image_url: string | null
+  author: string
+  category: string | null
+  read_minutes: number | null
+  published_at: string | null
+  active: boolean
+}
+
+export interface FaqRow {
+  id: string
+  question: string
+  answer: string
+  group_name: string | null
+  sort_order: number
+  active: boolean
+}
+
 export interface BannerRow {
   id: string
   title: string

@@ -1,7 +1,6 @@
 import { Check, Heart, RotateCcw, Scale, ShieldCheck, Truck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { categoryById } from '@/data/categories'
 import { useShopUi } from '@/context/ShopUiProvider'
 import { useToast } from '@/context/ToastProvider'
 import { useWishlist } from '@/context/WishlistProvider'
@@ -58,6 +57,7 @@ export function ProductDetailPage() {
   const { data: related } = useAsync(`related:${slug}`, async () =>
     product ? catalogService.listRelated(product, 4) : Promise.resolve([]),
   )
+  const { data: categories } = useAsync('categories', () => catalogService.listCategories())
 
   const wishlist = useWishlist()
   const ui = useShopUi()
@@ -92,7 +92,7 @@ export function ProductDetailPage() {
     )
   }
 
-  const cat = categoryById(String(product.categoryId))
+  const cat = categories?.find((c) => c.id === String(product.categoryId))
   const wished = wishlist.has(product.id)
   const compared = ui.compareHas(product.id)
   const outOfStock = product.stockStatus === 'out_of_stock'

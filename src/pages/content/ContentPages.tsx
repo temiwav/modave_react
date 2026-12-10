@@ -2,7 +2,7 @@ import { ChevronDown, Clock3, Mail, MapPin, Phone } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { site } from '@/config/site'
-import { blogPosts, faqGroups } from '@/data/content'
+import { useAsync } from '@/hooks/useAsync'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { useStoreSettings } from '@/hooks/useStoreSettings'
 import { settingsService } from '@/services/settings'
@@ -10,6 +10,7 @@ import { cx, formatDate } from '@/lib/format'
 import { Field, TextArea, TextInput } from '@/components/ui/forms'
 import { Breadcrumbs, EmptyState } from '@/components/ui/primitives'
 import { useToast } from '@/context/ToastProvider'
+import { catalogService } from '@/services/catalog'
 
 /* ---------- Shared page hero ---------- */
 
@@ -183,11 +184,16 @@ export function ContactPage() {
 export function FaqPage() {
   usePageMeta({ title: 'FAQs' })
   const [open, setOpen] = useState<string | null>(null)
+  const { data: faqs } = useAsync('faqs', () => catalogService.listFaqs())
+  const groups = [...new Set((faqs ?? []).map((f) => f.group ?? 'General'))].map((name) => ({
+    group: name,
+    items: (faqs ?? []).filter((f) => (f.group ?? 'General') === name),
+  }))
   return (
     <div className="container-page py-8 sm:py-10">
       <PageHero title="Frequently asked questions" intro="Everything about ordering, delivery, payments and returns." />
       <div className="mx-auto mt-10 max-w-3xl">
-        {faqGroups.map((group) => (
+        {groups.map((group) => (
           <div key={group.group} className="mb-8">
             <h2 className="text-xs font-semibold tracking-[0.12em] text-muted uppercase">{group.group}</h2>
             <div className="mt-3 overflow-hidden rounded-card-lg border border-line">
@@ -274,11 +280,12 @@ export function PrivacyPage() {
 
 export function BlogPage() {
   usePageMeta({ title: 'Guides' })
+  const { data: blogPosts } = useAsync('blog', () => catalogService.listBlogPosts())
   return (
     <div className="container-page py-8 sm:py-10">
       <PageHero title="Guides" intro="Buying guides and practical notes on backup power." />
       <div className="mt-10 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-        {blogPosts.map((post) => (
+        {(blogPosts ?? []).map((post) => (
           <Link key={post.id} to={`/blog/${post.slug}`} className="group">
             <div className="overflow-hidden rounded-card bg-canvas">
               <img src={post.image} alt={post.title} loading="lazy" className="aspect-[16/10] w-full object-contain p-8 transition-transform duration-300 group-hover:scale-[1.03]" />
@@ -297,7 +304,8 @@ export function BlogPage() {
 
 export function BlogDetailPage() {
   const { slug } = useParams<{ slug: string }>()
-  const post = blogPosts.find((p) => p.slug === slug)
+  const { data: blogPosts } = useAsync('blog', () => catalogService.listBlogPosts())
+  const post = blogPosts?.find((p) => p.slug === slug)
   usePageMeta({ title: post?.title ?? 'Article' })
 
   if (!post) {
@@ -308,7 +316,7 @@ export function BlogDetailPage() {
     )
   }
 
-  const others = blogPosts.filter((p) => p.id !== post.id).slice(0, 3)
+  const others = (blogPosts ?? []).filter((p) => p.id !== post.id).slice(0, 3)
 
   return (
     <div className="container-page py-8 sm:py-10">
