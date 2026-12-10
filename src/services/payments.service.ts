@@ -75,8 +75,19 @@ export async function initializePayment(
       alatpayMode: input.alatpayChannel === 'bank-transfer' ? 'bank-transfer' : 'popup',
     },
   })
-  if (error) return { ok: false, reason: 'Could not reach the payment service.' }
+  if (error) return { ok: false, reason: await invokeErrorReason(error, 'Could not reach the payment service.') }
   return data as InitializePaymentResult
+}
+
+/** FunctionsHttpError wraps the raw Response — surface the function's own
+ *  reason when it sent one (validation, rate limit, provider outage). */
+async function invokeErrorReason(error: unknown, fallback: string): Promise<string> {
+  const ctx = (error as { context?: Response })?.context
+  if (!ctx) return fallback
+  return ctx
+    .json()
+    .then((d) => (typeof d?.reason === 'string' && d.reason ? d.reason : fallback))
+    .catch(() => fallback)
 }
 
 /** Status of a single payment attempt (distinct from the order's PaymentStatus). */
@@ -108,7 +119,7 @@ export async function verifyPayment(input: {
   const { data, error } = await supabase().functions.invoke('verify-payment', {
     body: input,
   })
-  if (error) return { ok: false, reason: 'Could not verify the payment right now.' }
+  if (error) return { ok: false, reason: await invokeErrorReason(error, 'Could not verify the payment right now.') }
   return data as VerifyPaymentResult
 }
 

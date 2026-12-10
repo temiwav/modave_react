@@ -140,7 +140,13 @@ export const orderService: OrderService = {
       return await supabaseOrderService.placeOrder(input)
     } catch (error) {
       console.warn('[supabase] create-order failed:', error)
-      return { ok: false, reason: 'We could not reach the checkout service — please try again.' }
+      // FunctionsHttpError carries the raw Response — surface the Edge
+      // Function's own reason (e.g. validation, rate limit) when present.
+      const ctx = (error as { context?: Response })?.context
+      const reason = ctx
+        ? await ctx.json().then((d) => (typeof d?.reason === 'string' ? d.reason : undefined)).catch(() => undefined)
+        : undefined
+      return { ok: false, reason: reason ?? 'We could not reach the checkout service — please try again.' }
     }
   },
   trackOrder: (orderNumber, email) =>
