@@ -71,7 +71,8 @@ All real events use this envelope:
 {
   "event": "order.payment_successful",
   "event_id": "1d4729f4-73d5-4b9f-b0a4-a65f51e327a8",
-  "event_type": "payment_successful",
+  "event_type": "order.payment_successful",
+  "modave_event_type": "payment_successful",
   "event_version": "1.0",
   "source": "modave",
   "occurred_at": "2026-12-16T12:00:00.000Z",
@@ -87,7 +88,7 @@ All real events use this envelope:
 }
 ```
 
-`event` is the Make/Gmail-friendly alias (`order.<event_type>`); `event_type` remains the canonical Modave event key. Only relevant sections are included for each event.
+`event` and outgoing `event_type` use the Make/Gmail-friendly name (`order.<database_event_type>`); `modave_event_type` retains the canonical backend event key used for routing and destination selection. Only relevant sections are included for each event.
 
 ### Common objects
 
@@ -250,7 +251,8 @@ UUIDs and provider references below are illustrative.
 {
   "event": "order.payment_successful",
   "event_id": "1d4729f4-73d5-4b9f-b0a4-a65f51e327a8",
-  "event_type": "payment_successful",
+  "event_type": "order.payment_successful",
+  "modave_event_type": "payment_successful",
   "event_version": "1.0",
   "source": "modave",
   "occurred_at": "2026-12-16T12:00:00.200Z",

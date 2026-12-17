@@ -185,7 +185,7 @@ Deno.serve(async (req: Request) => {
         return json(req, { ok: false, reason: 'Configure and enable a webhook URL first.' }, 400)
       }
       const testId = crypto.randomUUID()
-      const result = await postOutboundPayload(validation.url, {
+      let payload: Record<string, unknown> = {
         event_id: testId,
         event_type: 'webhook.test',
         event_version: '1.0',
@@ -196,7 +196,50 @@ Deno.serve(async (req: Request) => {
           configuredEventType: eventType,
           message: 'Modave Make.com webhook connection test.',
         },
-      }, testId, 'webhook.test', 0)
+      }
+
+      if (eventType === 'payment_successful') {
+        const { data: payment, error: paymentErr } = await sb
+          .from('payment_transactions')
+          .select('id,order_id,reference')
+          .eq('status', 'success')
+          .eq('kind', 'payment')
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+        if (paymentErr) throw new Error(paymentErr.message)
+        if (!payment) {
+          return json(req, { ok: false, reason: 'No successful full payment exists for a complete payload test.' }, 400)
+        }
+        const [{ data: orderData, error: orderErr }, { data: paymentData, error: paymentDataErr }] = await Promise.all([
+          sb.rpc('outbound_order_data', { p_order_id: payment.order_id }),
+          sb.rpc('outbound_payment_data', { p_payment_id: payment.id }),
+        ])
+        if (orderErr) throw new Error(orderErr.message)
+        if (paymentDataErr) throw new Error(paymentDataErr.message)
+        payload = {
+          event: 'order.payment_successful',
+          event_type: 'order.payment_successful',
+          modave_event_type: 'payment_successful',
+          event_id: testId,
+          event_version: '1.0',
+          source: 'modave',
+          test: true,
+          occurred_at: new Date().toISOString(),
+          data: {
+            ...(orderData as Record<string, unknown>),
+            ...(paymentData as Record<string, unknown>),
+          },
+        }
+      }
+
+      const result = await postOutboundPayload(
+        validation.url,
+        payload,
+        testId,
+        eventType === 'payment_successful' ? 'order.payment_successful' : 'webhook.test',
+        0,
+      )
       await audit(
         'outbound_webhook_tested',
         eventType,
