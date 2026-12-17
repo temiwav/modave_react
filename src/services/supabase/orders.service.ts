@@ -105,7 +105,11 @@ export const supabaseOrderService = {
         clientTotal: input.totals.total,
       },
     })
-    if (error) throw error
+    if (error) {
+      const response = (error as { context?: Response }).context
+      const payload = (await response?.json().catch(() => undefined)) as { reason?: string } | undefined
+      return { ok: false, reason: payload?.reason ?? error.message }
+    }
     if (!data?.ok) return { ok: false, reason: data?.reason ?? 'Could not place your order.' }
 
     const row = data.order as OrderRow

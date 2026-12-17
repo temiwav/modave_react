@@ -1,4 +1,4 @@
-import { estimateDeliveryFee, LOW_STOCK_THRESHOLD } from '@/config/commerce'
+import { estimateDeliveryFee, LOW_STOCK_THRESHOLD, type DeliveryFeeConfig } from '@/config/commerce'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import type { CartItem, CartLine, DeliveryMethodId, Product } from '@/types'
 
@@ -93,16 +93,28 @@ export interface CartTotals {
   total: number
 }
 
+export interface PricingConfig {
+  deliveryFees?: DeliveryFeeConfig
+  freeDeliveryThreshold?: number
+  taxRate?: number
+}
+
 export function calculateTotals(
   lines: CartLine[],
   state?: string,
   method?: DeliveryMethodId,
   discount = 0,
-  taxRate = 0,
+  pricing: PricingConfig = {},
 ): CartTotals {
   const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0)
-  const deliveryFee = estimateDeliveryFee(subtotal - discount, state, method)
-  const tax = Math.max(0, Math.round((subtotal - discount) * taxRate))
+  const deliveryFee = estimateDeliveryFee(
+    subtotal - discount,
+    state,
+    method,
+    pricing.deliveryFees,
+    pricing.freeDeliveryThreshold,
+  )
+  const tax = Math.max(0, Math.round((subtotal - discount) * (pricing.taxRate ?? 0)))
   const total = Math.max(0, subtotal - discount) + deliveryFee + tax
   return { subtotal, discount, deliveryFee, tax, total }
 }

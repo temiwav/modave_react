@@ -74,8 +74,8 @@ export function CheckoutPage() {
   /** ALATPay channel: hosted popup or a generated virtual account. */
   const [alatpayChannel, setAlatpayChannel] = useState<AlatpayChannel>('popup')
 
-  /** Live store settings — payment toggles, COD rules and the commitment %. */
-  const { data: storeSettings } = useAsync('store-settings', () => settingsService.get())
+  /** Live store settings — authoritative checkout charges and payment rules. */
+  const { data: storeSettings, loading: settingsLoading } = useAsync('store-settings', () => settingsService.get())
   const paymentsCfg = storeSettings?.payments ?? {
     alatpayEnabled: true,
     bachsEnabled: true,
@@ -108,11 +108,17 @@ export function CheckoutPage() {
     const coupon = appliedCoupon
     if (!coupon?.active) return 0
     if (coupon.minimumPurchase && subtotal < coupon.minimumPurchase) return 0
-    const raw = coupon.discountType === 'percentage' ? (subtotal * coupon.discountValue) / 100 : coupon.discountValue
+    const raw = Math.floor(
+      coupon.discountType === 'percentage' ? (subtotal * coupon.discountValue) / 100 : coupon.discountValue,
+    )
     return Math.min(coupon.maximumDiscount ?? raw, raw)
   }, [appliedCoupon, subtotal])
 
-  const totals = calculateTotals(cart.lines, values.state || undefined, values.deliveryMethod, discount)
+  const totals = calculateTotals(cart.lines, values.state || undefined, values.deliveryMethod, discount, {
+    deliveryFees: storeSettings?.deliveryFees,
+    freeDeliveryThreshold: storeSettings?.freeDeliveryThreshold,
+    taxRate: storeSettings?.taxRate ?? 0,
+  })
 
   const applyCoupon = async () => {
     const code = couponInput.trim()
@@ -142,6 +148,10 @@ export function CheckoutPage() {
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) {
       toast('Please fix the highlighted fields.', 'error')
+      return
+    }
+    if (!storeSettings) {
+      toast('Store charges are still loading — try again in a moment.', 'warning')
       return
     }
     setPlacing(true)
@@ -573,9 +583,9 @@ export function CheckoutPage() {
                 </div>
               </dl>
             )}
-            <button type="button" className="btn btn-accent btn-block btn-lg mt-5" disabled={placing} onClick={placeOrder}>
+            <button type="button" className="btn btn-accent btn-block btn-lg mt-5" disabled={placing || settingsLoading || !storeSettings} onClick={placeOrder}>
               {placing ? <Spinner className="size-4 border-white/30 border-t-white" /> : null}
-              {placing ? 'Placing order…' : isCod ? `Place order — pay ${formatNaira(codFee)} now` : `Place order — ${formatNaira(totals.total)}`}
+              {placing ? 'Placing order…' : settingsLoading ? 'Loading checkout…' : isCod ? `Place order — pay ${formatNaira(codFee)} now` : `Place order — ${formatNaira(totals.total)}`}
             </button>
             <p className="mt-3 text-center text-xs text-muted">
               By placing your order you agree to our{' '}

@@ -58,8 +58,14 @@ export const deliveryMethodInfo = (id: string) =>
 /** Free standard delivery above this subtotal (₦) — advertised store policy. */
 export const FREE_DELIVERY_THRESHOLD = 50_000
 
-/** Per-state standard delivery fees (₦) — mirrors original store assumptions. */
-export const deliveryRates = {
+export interface DeliveryFeeConfig {
+  defaultFee: number
+  byState: Record<string, number>
+  otherStatesFee: number
+}
+
+/** Per-state standard delivery fees (₦) — fallback for cart estimates. */
+export const deliveryRates: DeliveryFeeConfig = {
   defaultFee: 3500,
   byState: {
     Lagos: 2500,
@@ -69,7 +75,7 @@ export const deliveryRates = {
     Ondo: 3500,
     Ekiti: 3500,
     'FCT (Abuja)': 4000,
-  } as Record<string, number>,
+  },
   otherStatesFee: 5000,
 }
 
@@ -81,12 +87,14 @@ export function estimateDeliveryFee(
   subtotal: number,
   state?: string,
   method: DeliveryMethodId = 'standard',
+  rates: DeliveryFeeConfig = deliveryRates,
+  freeDeliveryThreshold = FREE_DELIVERY_THRESHOLD,
 ): number {
   if (subtotal <= 0 || method === 'pickup') return 0
   const standard = state
-    ? (deliveryRates.byState[state] ?? deliveryRates.otherStatesFee)
-    : deliveryRates.defaultFee
-  if (method === 'standard' && subtotal >= FREE_DELIVERY_THRESHOLD) return 0
+    ? (rates.byState[state] ?? rates.otherStatesFee)
+    : rates.defaultFee
+  if (method === 'standard' && subtotal >= freeDeliveryThreshold) return 0
   return method === 'express' ? standard * 2 : standard
 }
 
