@@ -8,7 +8,7 @@ Implemented a Make.com-oriented outbound webhook automation system using a Postg
 
 This implementation preserves the existing inbound ALATPay and Bachs webhook handlers. It adds a separate outbound queue rather than mixing automation deliveries into the existing inbound `webhook_events` replay table.
 
-**Status:** source implementation complete and the production frontend build passes. Hosted deployment was attempted but is blocked because no Supabase MCP server is exposed to the session and no Supabase access token is available. Local runtime delivery, production payment flows, Make.com delivery, and hosted deployment remain unverified.
+**Status:** source implementation, hosted database deployment, Edge Function deployment, dispatcher authorization, and Supabase `pg_cron`/`pg_net` scheduling are deployed and verified. Make.com destination URLs, Make.com receipt, Gmail delivery, browser-based admin flows, and live payment-provider flows remain blocked pending Make.com/admin/provider test access.
 
 ## 1. Existing webhook infrastructure discovered
 
@@ -58,9 +58,14 @@ This implementation preserves the existing inbound ALATPay and Bachs webhook han
 
 ## 3. Database migration created
 
-Created:
+Applied to the linked hosted project (`pjdxynnznnvszaeqhiiw`):
 
+- `supabase/migrations/20261212000000_admin_completion.sql`
 - `supabase/migrations/20261216000000_outbound_webhooks.sql`
+- `supabase/migrations/20261217000000_notifications_policy_drift.sql`
+- `supabase/migrations/20261217010000_outbound_terminal_attempt_nullable.sql`
+- `supabase/migrations/20261217020000_outbound_scheduler.sql`
+- `supabase/migrations/20261217030000_outbound_dispatcher_auth.sql`
 
 ### Tables
 
@@ -108,7 +113,7 @@ The triggers are deferred so the stored payload sees the final order/item/paymen
   - Audit logging without storing full webhook URLs.
 - `supabase/functions/dispatch-outbound-webhooks/index.ts`
   - Scheduler/admin entry point.
-  - Accepts either an admin JWT or `x-dispatch-secret` matching `OUTBOUND_WEBHOOK_DISPATCH_SECRET`.
+  - Accepts either an admin JWT or `x-dispatch-secret` matching the internal scheduler credential, with `OUTBOUND_WEBHOOK_DISPATCH_SECRET` retained as an environment fallback.
 
 ### Modified
 
@@ -134,7 +139,7 @@ The modifications only add a shared import and a post-RPC best-effort dispatch c
 - `manage-provider-credentials`: `verify_jwt = true`
 - `manage-staff`: `verify_jwt = true`
 
-The payment functions remain internally authorized/verified; the dispatcher remains internally protected by scheduler secret or admin role. Hosted dashboard settings must still be checked before production use.
+The payment functions remain internally authorized/verified; the dispatcher remains internally protected by scheduler secret or admin role. Hosted function settings were inspected after deployment and match these values.
 
 ## 5. Frontend files modified
 
@@ -239,7 +244,52 @@ Delivery is at-least-once. Make.com may see a duplicate request if a timeout occ
 - Responses and errors are truncated and URL/token-like strings are redacted.
 - Provider gateway responses, provider secrets, Vault values, service-role keys, auth IDs, admin notes, and payment card data are not copied into outbound payloads.
 
-## 11. Tests executed and actual results
+## 11. Hosted deployment verification
+
+The repository is linked to the hosted `Modave` project `pjdxynnznnvszaeqhiiw` (`eu-central-1`).
+
+### Migration reconciliation
+
+Remote migration history had five generated timestamp versions (`20261208051541`, `20261208051613`, `20261208051624`, `20261208060028`, `20261208114053`) whose recorded names and hosted schema effects correspond to the first five local migrations. Those remote-only versions were marked reverted and the equivalent local versions were marked applied after hosted schema inspection. This changed migration metadata only; no production table was dropped, truncated, recreated, or replayed.
+
+The subsequent dry run showed only the reviewed pending migrations, which were then applied successfully.
+
+### Deployed objects verified
+
+Read-only hosted inspection confirmed the outbound tables, RLS, deferred triggers, enqueue/claim/retry functions, `profiles.email`, notification-policy cleanup, `pg_cron`, `pg_net`, the internal scheduler-auth row, and the active `dispatch-outbound-webhooks` cron job.
+
+### Edge Functions verified
+
+All eight target functions are hosted and `ACTIVE` with the expected JWT settings:
+
+- `manage-outbound-webhooks`: `verify_jwt = true`
+- `dispatch-outbound-webhooks`: `verify_jwt = false`
+- `create-order`: `verify_jwt = false`
+- `initialize-payment`: `verify_jwt = false`
+- `verify-payment`: `verify_jwt = false`
+- `update-order-status`: `verify_jwt = true`
+- `alatpay-webhook`: `verify_jwt = false`
+- `bachs-webhook`: `verify_jwt = false`
+
+### Dispatcher authorization and scheduler
+
+- No `x-dispatch-secret`: HTTP `401` — PASS.
+- Invalid `x-dispatch-secret`: HTTP `401` — PASS.
+- Authorized scheduler-secret request: HTTP `200` — PASS.
+- `manage-outbound-webhooks` without authorization: HTTP `401` — PASS.
+- `pg_cron` job `dispatch-outbound-webhooks` runs every minute as `postgres` — PASS.
+- `pg_net` responses for the scheduler returned HTTP `200` without timeout — PASS.
+
+The scheduler reads the internal `public.outbound_webhook_dispatcher_auth` credential, which has no public/customer grants. `OUTBOUND_WEBHOOK_DISPATCH_SECRET` is configured as an environment fallback. `OUTBOUND_WEBHOOK_SIGNING_SECRET` is configured for request signing. Secret values are intentionally not recorded here.
+
+### Bugs found and fixed during production verification
+
+- `outbound_webhook_events.next_attempt_at` was incorrectly `NOT NULL` while terminal states were updated to `NULL`; `20261217010000` drops the constraint and retry/dead-letter updates now persist.
+- Delivery-state updates were previously ignored if PostgREST returned an error; `_shared/outbound.ts` now throws on failed event updates instead of silently leaving rows in `processing`.
+- Dispatcher errors are now logged server-side before returning a generic `500`.
+- Supabase Vault decryption was unavailable to the migration/scheduler role, so the scheduler uses a generated internal credential table instead of exposing a secret in migration SQL.
+
+## 12. Tests executed and actual results
 
 ### Executed
 
@@ -259,31 +309,36 @@ Results:
 
 Additional static inspection was performed on the changed Edge Functions, migration, service boundaries, and admin page.
 
-### Not executable in this environment
+### Hosted runtime checks executed
 
-- Supabase migration apply/reset
-- Deno function checks
-- Hosted Edge Function deployment checks
-- Live order/payment/outbound delivery tests
+- Unauthorized dispatcher POST: `401` — PASS.
+- Invalid dispatcher secret: `401` — PASS.
+- Authorized dispatcher POST: `200` — PASS.
+- Delivery attempt persistence for an unconfigured destination: PASS after the `next_attempt_at` fix.
+- Scheduler job creation and active status: PASS.
+- Scheduler HTTP response: `200`, no timeout — PASS.
+- Hosted boot/request logs for dispatcher authorization and dispatch requests: PASS.
 
-Reasons:
+### Blocked or not externally verified
 
-- The Supabase MCP server is not exposed to this session.
-- `SUPABASE_ACCESS_TOKEN` is unset and no saved Supabase CLI access token was found.
-- `deno` and `psql` are not installed on PATH.
-- No real payment transactions or Make.com requests were made.
+- Deno function type checks: BLOCKED because `deno` is not installed on PATH.
+- Make.com destination delivery: BLOCKED because no Make.com webhook URLs or Make account access were provided.
+- Gmail scenario delivery: BLOCKED because Make.com/Gmail OAuth configuration is unavailable.
+- Browser admin UI flows: BLOCKED because no admin test credentials were provided.
+- Live provider payment success/failure/COD sandbox completion: BLOCKED to avoid real customer payment activity and because provider sandbox actions/access were not supplied.
+- Full eight-event external receipt: BLOCKED pending Make.com destination URLs.
 
 ### Acceptance scenario implementation coverage
 
-The source implements the requested behavior for order creation, verified payment success/failure, COD commitment success, processing/shipped/delivered/cancelled transitions, duplicate-event suppression, retryability, destination tests, admin-only access, and unauthorized dispatcher denial. These paths still require runtime verification against a configured Supabase project and a controlled test webhook.
+The source implements order creation, verified payment success/failure, COD commitment success, processing/shipped/delivered/cancelled transitions, duplicate-event suppression, retryability, destination tests, admin-only access, and unauthorized dispatcher denial. Hosted database inspection confirmed event rows for `order_confirmation`, `payment_failed`, `cod_commitment_paid`, and `order_processing`; those rows were claimed and recorded as failed because no Make.com destination URLs are configured. External Make.com receipt and Gmail delivery are not claimed.
 
-## 12. Build and lint results
+## 13. Build and lint results
 
 - Build: **passed** (`tsc -b && vite build`), with a non-fatal chunk-size warning.
 - Lint: **passed with warnings**; no fatal lint errors were reported.
 - `git diff --check`: passed.
 
-## 13. Deployment instructions
+## 14. Deployment instructions
 
 1. Review the migration.
 2. Apply migrations using the project's normal Supabase deployment process:
@@ -321,25 +376,22 @@ The source implements the requested behavior for order creation, verified paymen
 7. Schedule a recurring POST to `dispatch-outbound-webhooks` with the `x-dispatch-secret` header.
 8. Configure and test each Make.com destination in Admin → Integrations.
 
-## 14. Remaining manual configuration
+## 15. Remaining manual configuration
 
-- Restore authenticated Supabase access (MCP server exposure, `supabase login`, or `SUPABASE_ACCESS_TOKEN`).
-- Hosted migration apply.
-- Hosted Edge Function deployments.
-- Scheduler creation (`pg_cron`, Supabase scheduled job, or external scheduler).
-- `OUTBOUND_WEBHOOK_DISPATCH_SECRET` setup.
-- Optional `OUTBOUND_WEBHOOK_SIGNING_SECRET` setup.
-- Make.com scenario creation and Gmail mapping.
-- Runtime verification with controlled test orders/payment sandboxes.
-- Production verification of both inbound payment webhooks and outbound Make.com delivery.
+- Provide Make.com custom webhook URLs for the eight event destinations, or grant Make.com account access.
+- Configure Make.com scenario routing and Gmail OAuth2 using `support@modave.shop`, `https://modave.shop`, and `MODA VE` branding.
+- Provide an admin test account for browser-based Integrations UI verification.
+- Provide/authorize provider sandbox actions for successful, failed, and COD commitment payment tests.
+- Retry failed queued events after destinations are configured.
+- Verify controlled Make.com receipt and controlled Gmail recipient delivery.
 
-## 15. Known limitations and outstanding work
+## 16. Known limitations and outstanding work
 
 - Immediate dispatch is best-effort. If the Edge Runtime terminates a background call without `EdgeRuntime.waitUntil`, the scheduled dispatcher is still required.
 - A missing/disabled URL creates a failed queue item when claimed; it requires manual retry after configuration.
-- No live Make.com request was sent during development.
-- No real payment transaction was used.
-- Automated tests/build/lint were not run because dependencies and required CLIs are absent.
+- No live Make.com request was sent because destination URLs are not configured.
+- No real customer payment or customer-facing email was used.
+- Deno runtime checks remain blocked because the Deno executable is unavailable locally.
 - Delivered COD orders mark `payment_status = 'paid'` without a new payment transaction, so they emit `order_delivered`, not `payment_successful`.
 - Payment initialization failures produce `payment_failed` events because they persist a terminal failed payment attempt; confirm this is desired automation behavior before enabling that destination.
 - The new system does not resolve previously identified unrelated risks such as stock reservation timing, broad mock fallbacks, or production deployment drift.

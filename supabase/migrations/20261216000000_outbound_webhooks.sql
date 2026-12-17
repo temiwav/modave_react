@@ -182,7 +182,8 @@ as $$
 declare
   v_payment public.payment_transactions%rowtype;
   v_order   public.orders%rowtype;
-  v_percent int;
+  v_percent numeric;
+  v_currency text := 'NGN';
 begin
   select * into v_payment from public.payment_transactions where id = p_payment_id;
   if not found then
@@ -192,8 +193,9 @@ begin
   if not found then
     raise exception 'Order not found.' using errcode = 'P0001';
   end if;
-  select nullif(payments ->> 'codCommitmentPercent', '')::int
-    into v_percent
+  select coalesce(currency, 'NGN'),
+         nullif(payments ->> 'codCommitmentPercent', '')::numeric
+    into v_currency, v_percent
     from public.store_settings where id = true;
 
   return jsonb_build_object(
@@ -205,7 +207,7 @@ begin
       'paymentType', case when v_payment.kind = 'commitment' then 'cod_commitment' else 'full_payment' end,
       'status', v_payment.status,
       'amount', v_payment.amount,
-      'currency', 'NGN',
+      'currency', coalesce(v_currency, 'NGN'),
       'paidAt', v_payment.paid_at,
       'verifiedAt', v_payment.verified_at,
       'providerTransactionId', v_payment.provider_transaction_id,
@@ -215,7 +217,12 @@ begin
         when v_payment.kind = 'commitment' then greatest(0, coalesce(v_order.cod_balance, v_order.total - v_payment.amount))
         else 0
       end,
-      'failureReason', nullif(v_payment.gateway_response ->> 'failure_reason', '')
+      'failureReason', coalesce(
+        nullif(v_payment.gateway_response ->> 'failure_reason', ''),
+        nullif(v_payment.gateway_response ->> 'init_error', ''),
+        nullif(v_payment.gateway_response ->> 'statusReason', ''),
+        nullif(v_payment.gateway_response ->> 'reason', '')
+      )
     ),
     'cod', case when v_payment.kind = 'commitment' then jsonb_build_object(
       'commitmentFeeAmount', v_order.cod_commitment_fee,

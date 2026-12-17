@@ -228,7 +228,7 @@ export async function dispatchOutboundWebhooks(
         durationMs: 0,
       }
       await recordAttempt(sb, event, result, 'permanent_failure')
-      await sb.from('outbound_webhook_events').update({
+      const { error: updateError } = await sb.from('outbound_webhook_events').update({
         status: 'failed',
         http_status: null,
         response_summary: null,
@@ -238,6 +238,7 @@ export async function dispatchOutboundWebhooks(
         claimed_at: null,
         updated_at: new Date().toISOString(),
       }).eq('id', event.id)
+      if (updateError) throw new Error(updateError.message)
       summary.failed += 1
       continue
     }
@@ -275,7 +276,8 @@ export async function dispatchOutboundWebhooks(
           claimed_at: null,
           updated_at: new Date().toISOString(),
         }
-    await sb.from('outbound_webhook_events').update(update).eq('id', event.id)
+    const { error: updateError } = await sb.from('outbound_webhook_events').update(update).eq('id', event.id)
+    if (updateError) throw new Error(updateError.message)
     if (result.ok) summary.delivered += 1
     else if (exhausted) summary.deadLetter += 1
     else summary.failed += 1

@@ -565,7 +565,7 @@ For shipping, use `order_shipped` and map `data.delivery.trackingNumber`, `carri
 
 - All outbound HTTP calls happen in Supabase Edge Functions, never in React.
 - `manage-outbound-webhooks` requires an active `admin` or `super_admin` profile and keeps `verify_jwt = true`.
-- `dispatch-outbound-webhooks` requires either an admin JWT or `x-dispatch-secret` matching `OUTBOUND_WEBHOOK_DISPATCH_SECRET`.
+- `dispatch-outbound-webhooks` requires either an admin JWT or `x-dispatch-secret` matching the internal scheduler credential; `OUTBOUND_WEBHOOK_DISPATCH_SECRET` is an environment fallback.
 - Destination URLs are returned only as masked values.
 - Payload builders explicitly select safe fields; provider gateway responses, credentials, auth IDs, notes, admin notes, and Vault values are not copied.
 - Optional HMAC signing is available by setting `OUTBOUND_WEBHOOK_SIGNING_SECRET`; requests then include `x-modave-signature: sha256=<hex>`.
@@ -621,16 +621,9 @@ Do not store the Make.com URLs in `.env` files; configure them in the admin UI.
 
 Immediate dispatch is attempted after each successful trusted Edge Function operation. A scheduled worker is still required for retryable failures and events created outside those function paths.
 
-Configure a scheduler to POST approximately every minute:
+The deployed scheduler uses `pg_cron` and `pg_net` to POST every minute to `dispatch-outbound-webhooks` with `{"limit":10}`. The request reads the internal `public.outbound_webhook_dispatcher_auth` credential and sends it as `x-dispatch-secret`. The table has no public/customer grants, and the secret is not placed in frontend environment variables or migration SQL.
 
-```powershell
-curl -X POST "https://<project-ref>.supabase.co/functions/v1/dispatch-outbound-webhooks" `
-  -H "x-dispatch-secret: <OUTBOUND_WEBHOOK_DISPATCH_SECRET>" `
-  -H "content-type: application/json" `
-  -d "{\"limit\":10}"
-```
-
-Use Supabase scheduled functions/jobs or an external scheduler available in the deployment environment. The secret must remain server-side and must not be added to frontend environment variables.
+If replacing this scheduler, use the same bounded POST contract and keep the credential server-side.
 
 ## 12. Operational notes
 
