@@ -31,6 +31,7 @@ import {
   loadOrder,
   loadPaymentByReference,
 } from '../_shared/payments.ts'
+import { scheduleOutboundDispatch } from '../_shared/outbound.ts'
 
 interface Body {
   reference?: unknown
@@ -138,15 +139,17 @@ Deno.serve(async (req: Request) => {
           gatewayResponse: { verified: txn },
         })
         if (!res.ok) return json(req, { ok: false, reason: res.reason }, 400)
+        scheduleOutboundDispatch(sb, 'verify-payment')
         return done('success')
       }
       if (mapped === 'failed') {
-        await finalizeFailure(sb, {
+        const res = await finalizeFailure(sb, {
           paymentId: payment.id,
           provider: 'alatpay',
           status: 'failed',
           reason: txn.statusReason ?? 'The payment was not completed.',
         })
+        if (res.ok) scheduleOutboundDispatch(sb, 'verify-payment')
         return done('failed')
       }
       return done('processing')
@@ -172,15 +175,17 @@ Deno.serve(async (req: Request) => {
           gatewayResponse: { verified: session },
         })
         if (!res.ok) return json(req, { ok: false, reason: res.reason }, 400)
+        scheduleOutboundDispatch(sb, 'verify-payment')
         return done('success')
       }
       if (mapped === 'failed' || mapped === 'cancelled' || mapped === 'expired') {
-        await finalizeFailure(sb, {
+        const res = await finalizeFailure(sb, {
           paymentId: payment.id,
           provider: 'bachs',
           status: mapped,
           reason: 'The checkout session ended without payment.',
         })
+        if (res.ok) scheduleOutboundDispatch(sb, 'verify-payment')
         return done(mapped)
       }
       return done('processing')

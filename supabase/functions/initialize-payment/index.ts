@@ -28,6 +28,7 @@ import {
   providerEnabled,
   type PaymentProviderId,
 } from '../_shared/payments.ts'
+import { scheduleOutboundDispatch } from '../_shared/outbound.ts'
 
 interface Body {
   orderId?: unknown
@@ -139,6 +140,7 @@ Deno.serve(async (req: Request) => {
         .from('payment_transactions')
         .update({ status: 'failed', gateway_response: { init_error: reason } })
         .eq('id', payment.id)
+      scheduleOutboundDispatch(sb, 'initialize-payment')
     }
 
     const customerName = order.customer_name.trim().split(/\s+/)

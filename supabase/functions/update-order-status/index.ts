@@ -3,6 +3,7 @@
 // restoration live inside the transactional public.update_order_status
 // function so no client can skip steps or grant payment status.
 import { callerUser, errReason, isStaffUser, json, preflight, rateLimit, serviceClient } from '../_shared/supabase.ts'
+import { scheduleOutboundDispatch } from '../_shared/outbound.ts'
 
 const VALID = new Set(['processing', 'shipped', 'delivered', 'cancelled', 'refunded'])
 
@@ -35,7 +36,8 @@ Deno.serve(async (req: Request) => {
 
   try {
     const name = user.user_metadata?.full_name ?? user.user_metadata?.name ?? user.email ?? 'staff'
-    const { data, error } = await serviceClient().rpc('update_order_status', {
+    const sb = serviceClient()
+    const { data, error } = await sb.rpc('update_order_status', {
       p_order_id: body.orderId,
       p_to_status: body.status,
       p_actor_name: String(name),
@@ -43,6 +45,7 @@ Deno.serve(async (req: Request) => {
       p_detail: typeof body.detail === 'string' && body.detail.trim() ? body.detail.trim() : null,
     })
     if (error) throw new Error(error.message)
+    scheduleOutboundDispatch(sb, 'update-order-status')
     return json(req, { ok: true, ...data })
   } catch (error) {
     return json(req, { ok: false, reason: errReason(error, 'Could not update the order.') }, 400)

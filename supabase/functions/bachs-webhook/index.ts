@@ -17,6 +17,7 @@ import {
   finalizeSuccess,
   loadPaymentByReference,
 } from '../_shared/payments.ts'
+import { scheduleOutboundDispatch } from '../_shared/outbound.ts'
 
 // Account payment events we act on — subscription/other events are ignored.
 const SUPPORTED_EVENTS = new Set([
@@ -110,6 +111,7 @@ Deno.serve(async (req: Request) => {
         gatewayResponse: { webhook: data, verified },
       })
       if (!res.ok) return json(req, { ok: false, reason: res.reason }, 400)
+      scheduleOutboundDispatch(sb, 'bachs-webhook')
       return json(req, { ok: true, status: 'success', alreadyProcessed: res.alreadyProcessed ?? false })
     }
 
@@ -121,6 +123,7 @@ Deno.serve(async (req: Request) => {
       reason: `Bachs event ${eventType}.`,
     })
     if (!res.ok) return json(req, { ok: false, reason: res.reason }, 400)
+    scheduleOutboundDispatch(sb, 'bachs-webhook')
     return json(req, { ok: true, status: mapped, alreadyProcessed: res.alreadyProcessed ?? false })
   } catch {
     return json(req, { ok: false, reason: 'Webhook processing failed.' }, 502)

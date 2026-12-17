@@ -14,6 +14,7 @@ import {
   supabaseAdminStats,
   supabaseAdminTaxonomy,
   supabaseCredentialService,
+  supabaseOutboundWebhookService,
   supabaseStaffService,
   type AdminCatalogService,
   type AdminDashboardData,
@@ -202,6 +203,30 @@ export const credentialService = {
  */
 const requireBackend = () => {
   if (!isSupabaseConfigured()) throw new Error('This module requires the live Supabase backend.')
+}
+
+/** Make.com outbound webhooks — Edge Function only; URLs stay server-side. */
+export const outboundWebhookService = {
+  listDestinations: () => (requireBackend(), supabaseOutboundWebhookService.listDestinations()),
+  setDestination: (
+    eventType: Parameters<typeof supabaseOutboundWebhookService.setDestination>[0],
+    url: string,
+  ) => (requireBackend(), supabaseOutboundWebhookService.setDestination(eventType, url)),
+  setEnabled: (
+    eventType: Parameters<typeof supabaseOutboundWebhookService.setEnabled>[0],
+    enabled: boolean,
+  ) => (requireBackend(), supabaseOutboundWebhookService.setEnabled(eventType, enabled)),
+  clearDestination: (
+    eventType: Parameters<typeof supabaseOutboundWebhookService.clearDestination>[0],
+  ) => (requireBackend(), supabaseOutboundWebhookService.clearDestination(eventType)),
+  test: (eventType: Parameters<typeof supabaseOutboundWebhookService.test>[0]) =>
+    (requireBackend(), supabaseOutboundWebhookService.test(eventType)),
+  listEvents: (limit?: number) => (requireBackend(), supabaseOutboundWebhookService.listEvents(limit)),
+  retry: (
+    eventType: Parameters<typeof supabaseOutboundWebhookService.retry>[0],
+    eventId: string,
+  ) => (requireBackend(), supabaseOutboundWebhookService.retry(eventType, eventId)),
+  dispatch: () => (requireBackend(), supabaseOutboundWebhookService.dispatch()),
 }
 
 export const adminOrders = {

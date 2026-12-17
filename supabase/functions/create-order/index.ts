@@ -4,6 +4,7 @@
 // public.create_order PL/pgSQL function — client-supplied prices or totals
 // are never trusted.
 import { callerUser, errReason, json, preflight, rateLimit, serviceClient } from '../_shared/supabase.ts'
+import { scheduleOutboundDispatch } from '../_shared/outbound.ts'
 
 interface LineInput {
   productId?: unknown
@@ -76,7 +77,8 @@ Deno.serve(async (req: Request) => {
     // client-supplied user ids are discarded entirely.
     const user = await callerUser(req)
 
-    const { data, error } = await serviceClient().rpc('create_order', {
+    const sb = serviceClient()
+    const { data, error } = await sb.rpc('create_order', {
       p_user_id: user?.id ?? null,
       p_customer: {
         name: String(body.customer!.name).trim(),
@@ -102,6 +104,7 @@ Deno.serve(async (req: Request) => {
     })
 
     if (error) throw new Error(error.message)
+    scheduleOutboundDispatch(sb, 'create-order')
     return json(req, { ok: true, ...data })
   } catch (error) {
     return json(req, { ok: false, reason: errReason(error, 'Could not place your order.') }, 400)

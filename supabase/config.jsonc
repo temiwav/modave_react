@@ -455,7 +455,15 @@
     "health": { "verify_jwt": false },
     "create-order": { "verify_jwt": false },
     "track-order": { "verify_jwt": false },
+    "initialize-payment": { "verify_jwt": false },
+    "verify-payment": { "verify_jwt": false },
+    "alatpay-webhook": { "verify_jwt": false },
+    "bachs-webhook": { "verify_jwt": false },
+    "dispatch-outbound-webhooks": { "verify_jwt": false },
     "admin-upload-image": { "verify_jwt": true },
+    "manage-provider-credentials": { "verify_jwt": true },
+    "manage-staff": { "verify_jwt": true },
+    "manage-outbound-webhooks": { "verify_jwt": true },
     "update-order-status": { "verify_jwt": true }
   },
 

@@ -72,6 +72,53 @@ export interface ProviderSecretInfo {
   updated_at: string
 }
 
+export type OutboundWebhookEventType =
+  | 'order_confirmation'
+  | 'payment_successful'
+  | 'payment_failed'
+  | 'order_processing'
+  | 'order_shipped'
+  | 'order_delivered'
+  | 'order_cancelled'
+  | 'cod_commitment_paid'
+
+export interface OutboundWebhookDestination {
+  eventType: OutboundWebhookEventType
+  configured: boolean
+  enabled: boolean
+  maskedUrl: string | null
+  updatedAt: string | null
+}
+
+export interface OutboundWebhookDelivery {
+  id: string
+  event_type: OutboundWebhookEventType
+  dedupe_key: string
+  order_id: string
+  order_number: string
+  payment_transaction_id: string | null
+  payment_reference: string | null
+  payload: Record<string, unknown>
+  status: 'pending' | 'processing' | 'delivered' | 'failed' | 'dead_letter'
+  attempt_count: number
+  last_attempt_at: string | null
+  next_attempt_at: string | null
+  delivered_at: string | null
+  http_status: number | null
+  response_summary: string | null
+  last_error: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface OutboundWebhookTestResult {
+  delivered: boolean
+  httpStatus: number | null
+  response: string | null
+  error: string | null
+  durationMs: number
+}
+
 export interface AdminCatalogService {
   listAllProducts(): Promise<Product[]>
   listTaxonomy(): Promise<Taxonomy>
@@ -315,6 +362,33 @@ export const supabaseCredentialService = {
     invoke('manage-provider-credentials', { action: 'set', provider, key, value }),
   remove: (provider: 'alatpay' | 'bachs', key: string) =>
     invoke('manage-provider-credentials', { action: 'delete', provider, key }),
+}
+
+export const supabaseOutboundWebhookService = {
+  listDestinations: () =>
+    invoke<{ destinations: OutboundWebhookDestination[] }>('manage-outbound-webhooks', {
+      action: 'list_destinations',
+    }),
+  setDestination: (eventType: OutboundWebhookEventType, url: string) =>
+    invoke('manage-outbound-webhooks', { action: 'set_destination', eventType, url }),
+  setEnabled: (eventType: OutboundWebhookEventType, enabled: boolean) =>
+    invoke('manage-outbound-webhooks', { action: 'set_enabled', eventType, enabled }),
+  clearDestination: (eventType: OutboundWebhookEventType) =>
+    invoke('manage-outbound-webhooks', { action: 'clear_destination', eventType }),
+  test: (eventType: OutboundWebhookEventType) =>
+    invoke<OutboundWebhookTestResult>('manage-outbound-webhooks', { action: 'test', eventType }),
+  listEvents: (limit = 25) =>
+    invoke<{ events: OutboundWebhookDelivery[] }>('manage-outbound-webhooks', {
+      action: 'list_events',
+      limit,
+    }),
+  retry: (eventType: OutboundWebhookEventType, eventId: string) =>
+    invoke('manage-outbound-webhooks', { action: 'retry_event', eventType, eventId }),
+  dispatch: () =>
+    invoke<{ claimed: number; delivered: number; failed: number; deadLetter: number }>(
+      'manage-outbound-webhooks',
+      { action: 'dispatch' },
+    ),
 }
 
 /* ============================ Ops modules ==================================

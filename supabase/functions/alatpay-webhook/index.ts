@@ -20,6 +20,7 @@ import {
   loadPaymentByReference,
   type PaymentRow,
 } from '../_shared/payments.ts'
+import { scheduleOutboundDispatch } from '../_shared/outbound.ts'
 
 Deno.serve(async (req: Request) => {
   const pre = preflight(req)
@@ -97,6 +98,7 @@ Deno.serve(async (req: Request) => {
         gatewayResponse: { webhook: d, verified: txn },
       })
       if (!res.ok) return json(req, { ok: false, reason: res.reason }, 400)
+      scheduleOutboundDispatch(sb, 'alatpay-webhook')
       return json(req, { ok: true, status: 'success', alreadyProcessed: res.alreadyProcessed ?? false })
     }
 
@@ -109,6 +111,7 @@ Deno.serve(async (req: Request) => {
         reason: txn.statusReason ?? 'The payment was not completed.',
       })
       if (!res.ok) return json(req, { ok: false, reason: res.reason }, 400)
+      scheduleOutboundDispatch(sb, 'alatpay-webhook')
       return json(req, { ok: true, status: 'failed', alreadyProcessed: res.alreadyProcessed ?? false })
     }
 

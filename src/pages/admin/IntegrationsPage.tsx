@@ -1,12 +1,17 @@
-import { Copy, KeyRound, RefreshCw, ShieldCheck, ShieldX, Trash2 } from 'lucide-react'
+import { Copy, KeyRound, RefreshCw, RotateCcw, Send, ShieldCheck, ShieldX, Trash2, Webhook } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { useAsync } from '@/hooks/useAsync'
 import { useToast } from '@/context/ToastProvider'
 import { isSupabaseConfigured } from '@/lib/supabase'
-import { credentialService } from '@/services/admin'
+import { credentialService, outboundWebhookService } from '@/services/admin'
 import { settingsService } from '@/services/settings'
-import type { ProviderSecretInfo } from '@/services/supabase/admin.service'
+import type {
+  OutboundWebhookDelivery,
+  OutboundWebhookDestination,
+  OutboundWebhookEventType,
+  ProviderSecretInfo,
+} from '@/services/supabase/admin.service'
 import { AdminPageHeader } from '@/components/admin/admin-ui'
 import { Field, TextInput, Toggle } from '@/components/ui/forms'
 import { Spinner } from '@/components/ui/primitives'
@@ -139,6 +144,274 @@ function CredentialManager({ provider }: { provider: 'alatpay' | 'bachs' }) {
         Functions — the full value is never returned to the browser.
       </p>
     </div>
+  )
+}
+
+const OUTBOUND_WEBHOOKS: Record<OutboundWebhookEventType, { label: string; description: string }> = {
+  order_confirmation: { label: 'Order confirmation', description: 'Customer order details after checkout.' },
+  payment_successful: { label: 'Payment successful', description: 'Verified full payment confirmation.' },
+  payment_failed: { label: 'Payment failed', description: 'Terminal payment attempt failure.' },
+  order_processing: { label: 'Order processing', description: 'Order has entered fulfilment.' },
+  order_shipped: { label: 'Order shipped', description: 'Dispatch and tracking notification.' },
+  order_delivered: { label: 'Order delivered', description: 'Completed delivery confirmation.' },
+  order_cancelled: { label: 'Order cancelled', description: 'Cancelled order notification.' },
+  cod_commitment_paid: { label: 'COD commitment paid', description: 'Verified cash-on-delivery commitment fee.' },
+}
+
+const formatDate = (value: string | null | undefined) =>
+  value ? new Intl.DateTimeFormat('en-NG', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—'
+
+const statusClass = (status: OutboundWebhookDelivery['status']) =>
+  status === 'delivered'
+    ? 'bg-success-soft text-success'
+    : status === 'failed' || status === 'dead_letter'
+      ? 'bg-danger-soft text-danger'
+      : 'bg-warning-soft text-warning'
+
+/** Make.com destinations + outbox monitoring — server-side URLs only. */
+function OutboundWebhookManager() {
+  const { toast } = useToast()
+  const [destinations, setDestinations] = useState<OutboundWebhookDestination[]>([])
+  const [events, setEvents] = useState<OutboundWebhookDelivery[]>([])
+  const [values, setValues] = useState<Record<string, string>>({})
+  const [loaded, setLoaded] = useState(false)
+  const [busy, setBusy] = useState<string>()
+
+  const reload = useCallback(async () => {
+    const [destRes, eventRes] = await Promise.all([
+      outboundWebhookService.listDestinations(),
+      outboundWebhookService.listEvents(25),
+    ])
+    if (destRes.ok) setDestinations(destRes.destinations)
+    else toast(destRes.reason ?? 'Could not load webhook destinations.', 'error')
+    if (eventRes.ok) setEvents(eventRes.events)
+    setLoaded(true)
+  }, [toast])
+
+  useEffect(() => {
+    if (isSupabaseConfigured()) void reload()
+    else setLoaded(true)
+  }, [reload])
+
+  const destinationFor = (type: OutboundWebhookEventType) =>
+    destinations.find((d) => d.eventType === type)
+
+  const save = async (type: OutboundWebhookEventType) => {
+    const url = (values[type] ?? '').trim()
+    if (!url) {
+      toast('Enter the Make.com webhook URL first.', 'error')
+      return
+    }
+    setBusy(`save:${type}`)
+    const res = await outboundWebhookService.setDestination(type, url)
+    setBusy(undefined)
+    if (res.ok) {
+      toast('Webhook URL saved.', 'success')
+      setValues((v) => ({ ...v, [type]: '' }))
+      void reload()
+    } else toast(res.reason ?? 'Could not save the webhook URL.', 'error')
+  }
+
+  const setEnabled = async (type: OutboundWebhookEventType, enabled: boolean) => {
+    setBusy(`enabled:${type}`)
+    const res = await outboundWebhookService.setEnabled(type, enabled)
+    setBusy(undefined)
+    if (res.ok) {
+      toast(`Webhook ${enabled ? 'enabled' : 'disabled'}.`, 'success')
+      void reload()
+    } else toast(res.reason ?? 'Could not update the webhook.', 'error')
+  }
+
+  const clear = async (type: OutboundWebhookEventType) => {
+    setBusy(`clear:${type}`)
+    const res = await outboundWebhookService.clearDestination(type)
+    setBusy(undefined)
+    if (res.ok) {
+      toast('Webhook URL cleared.', 'success')
+      void reload()
+    } else toast(res.reason ?? 'Could not clear the webhook.', 'error')
+  }
+
+  const test = async (type: OutboundWebhookEventType) => {
+    setBusy(`test:${type}`)
+    const res = await outboundWebhookService.test(type)
+    setBusy(undefined)
+    if (res.ok) {
+      toast(
+        res.delivered
+          ? `Test delivered${res.httpStatus ? ` (HTTP ${res.httpStatus})` : ''}.`
+          : res.error ?? 'Make.com rejected the test request.',
+        res.delivered ? 'success' : 'error',
+      )
+      void reload()
+    } else toast(res.reason ?? 'Could not test the webhook.', 'error')
+  }
+
+  const retry = async (event: OutboundWebhookDelivery) => {
+    setBusy(`retry:${event.id}`)
+    const res = await outboundWebhookService.retry(event.event_type, event.id)
+    setBusy(undefined)
+    if (res.ok) {
+      toast('Delivery retry queued.', 'success')
+      void reload()
+    } else toast(res.reason ?? 'Could not retry the event.', 'error')
+  }
+
+  const dispatchNow = async () => {
+    setBusy('dispatch')
+    const res = await outboundWebhookService.dispatch()
+    setBusy(undefined)
+    if (res.ok) {
+      toast(`Processed ${res.claimed} event(s): ${res.delivered} delivered.`, 'success')
+      void reload()
+    } else toast(res.reason ?? 'Could not process the delivery queue.', 'error')
+  }
+
+  if (!loaded) return <Spinner className="size-5" />
+  if (!isSupabaseConfigured()) return null
+
+  return (
+    <section className="mt-6 rounded-card-lg border border-line bg-paper p-5 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="flex items-center gap-2 text-base font-semibold">
+            <Webhook className="size-4 text-accent" /> Make.com outbound webhooks
+          </h2>
+          <p className="mt-1 max-w-2xl text-sm text-muted">
+            Structured order and payment events are queued by trusted backend transactions and posted to
+            per-event Make.com webhook URLs. URLs are never returned in full to the browser.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button type="button" className="btn btn-outline btn-sm" disabled={busy === 'dispatch'} onClick={() => void dispatchNow()}>
+            {busy === 'dispatch' ? 'Processing…' : 'Process queue'}
+          </button>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => void reload()}>
+            <RefreshCw className="size-3.5" /> Refresh
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-5 divide-y divide-line rounded-card border border-line">
+        {Object.entries(OUTBOUND_WEBHOOKS).map(([type, meta]) => {
+          const eventType = type as OutboundWebhookEventType
+          const destination = destinationFor(eventType)
+          const configured = destination?.configured ?? false
+          const enabled = destination?.enabled ?? false
+          return (
+            <div key={eventType} className="grid gap-3 p-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1.5fr)_auto] lg:items-center">
+              <div>
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-semibold">{meta.label}</p>
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${enabled ? 'bg-success-soft text-success' : 'bg-canvas-deep text-muted'}`}>
+                    {configured ? (enabled ? 'Enabled' : 'Disabled') : 'Not configured'}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs text-muted">{meta.description}</p>
+                {destination?.maskedUrl && <p className="mt-1 font-mono text-xs text-faint">{destination.maskedUrl}</p>}
+              </div>
+              <TextInput
+                type="url"
+                value={values[eventType] ?? ''}
+                onChange={(e) => setValues((v) => ({ ...v, [eventType]: e.target.value }))}
+                placeholder={configured ? 'Replace Make.com webhook URL…' : 'https://hook.us1.make.com/…'}
+                autoComplete="off"
+                className="h-9 font-mono text-xs"
+              />
+              <div className="flex items-center gap-2">
+                <Toggle checked={enabled} onChange={(v) => void setEnabled(eventType, v)} />
+                <button type="button" className="btn btn-outline btn-sm" disabled={busy === `save:${eventType}`} onClick={() => void save(eventType)}>
+                  {busy === `save:${eventType}` ? 'Saving…' : configured ? 'Replace' : 'Save'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  disabled={!enabled || busy === `test:${eventType}`}
+                  onClick={() => void test(eventType)}
+                >
+                  <Send className="size-3.5" /> {busy === `test:${eventType}` ? 'Testing…' : 'Test'}
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Clear ${meta.label}`}
+                  className="text-faint hover:text-danger disabled:opacity-40"
+                  disabled={!configured || busy === `clear:${eventType}`}
+                  onClick={() => void clear(eventType)}
+                >
+                  <Trash2 className="size-4" />
+                </button>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+
+      <div className="mt-6">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold">Recent delivery events</h3>
+            <p className="mt-0.5 text-xs text-muted">
+              Latest outbound queue entries. Payloads contain customer/order data; webhook URLs are omitted.
+            </p>
+          </div>
+        </div>
+        <div className="mt-3 overflow-x-auto rounded-card border border-line">
+          <table className="w-full min-w-[760px] text-left text-xs">
+            <thead className="bg-canvas text-muted">
+              <tr>
+                <th className="px-3 py-2 font-medium">Event</th>
+                <th className="px-3 py-2 font-medium">Order</th>
+                <th className="px-3 py-2 font-medium">Status</th>
+                <th className="px-3 py-2 font-medium">Attempts</th>
+                <th className="px-3 py-2 font-medium">Last attempt</th>
+                <th className="px-3 py-2 font-medium">Result</th>
+                <th className="px-3 py-2 font-medium">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {events.length === 0 ? (
+                <tr><td colSpan={7} className="px-3 py-6 text-center text-muted">No outbound webhook events yet.</td></tr>
+              ) : events.map((event) => (
+                <tr key={event.id} className="align-top">
+                  <td className="px-3 py-2.5">
+                    <p className="font-medium">{OUTBOUND_WEBHOOKS[event.event_type]?.label ?? event.event_type}</p>
+                    <details className="mt-1 text-muted">
+                      <summary className="cursor-pointer">Payload</summary>
+                      <pre className="mt-1 max-w-md overflow-auto rounded-control bg-canvas p-2 font-mono text-[10px]">{JSON.stringify(event.payload, null, 2)}</pre>
+                    </details>
+                  </td>
+                  <td className="px-3 py-2.5 font-mono">{event.order_number}</td>
+                  <td className="px-3 py-2.5">
+                    <span className={`rounded-full px-2 py-0.5 font-semibold capitalize ${statusClass(event.status)}`}>
+                      {event.status.replace('_', ' ')}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2.5">{event.attempt_count}</td>
+                  <td className="px-3 py-2.5">{formatDate(event.last_attempt_at)}</td>
+                  <td className="max-w-52 px-3 py-2.5">
+                    <p>{event.http_status ? `HTTP ${event.http_status}` : event.delivered_at ? `Delivered ${formatDate(event.delivered_at)}` : '—'}</p>
+                    {event.last_error && <p className="mt-1 break-words text-danger">{event.last_error}</p>}
+                    {event.response_summary && <p className="mt-1 break-words text-muted">{event.response_summary}</p>}
+                  </td>
+                  <td className="px-3 py-2.5">
+                    {(event.status === 'failed' || event.status === 'dead_letter') && (
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        disabled={busy === `retry:${event.id}`}
+                        onClick={() => void retry(event)}
+                      >
+                        <RotateCcw className="size-3.5" /> Retry
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   )
 }
 
@@ -359,6 +632,8 @@ export function AdminIntegrationsPage() {
           </div>
         </section>
       </div>
+
+      <OutboundWebhookManager />
     </>
   )
 }
