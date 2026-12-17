@@ -33,7 +33,7 @@ The event is recorded transactionally. If order/payment changes roll back, the o
 | Event type | Authoritative trigger | Contents |
 |---|---|---|
 | `order_confirmation` | `orders` row insert, after deferred commit processing | Order, customer, items, delivery context |
-| `payment_successful` | `payment_transactions.status → success` for `kind='payment'` | Order, customer, payment |
+| `payment_successful` | `payment_transactions.status → success` for `kind='payment'` | Order, customer, items, delivery, payment |
 | `payment_failed` | `payment_transactions.status → failed/cancelled/expired/abandoned` | Order, customer, payment, failure reason |
 | `order_processing` | `orders.order_status → processing` | Order, customer, items, transition |
 | `order_shipped` | `orders.order_status → shipped` | Order, customer, items, tracking, transition |
@@ -69,6 +69,7 @@ All real events use this envelope:
 
 ```json
 {
+  "event": "order.payment_successful",
   "event_id": "1d4729f4-73d5-4b9f-b0a4-a65f51e327a8",
   "event_type": "payment_successful",
   "event_version": "1.0",
@@ -86,7 +87,7 @@ All real events use this envelope:
 }
 ```
 
-Only relevant sections are included for each event.
+`event` is the Make/Gmail-friendly alias (`order.<event_type>`); `event_type` remains the canonical Modave event key. Only relevant sections are included for each event.
 
 ### Common objects
 
@@ -131,12 +132,15 @@ Only relevant sections are included for each event.
 {
   "productId": "product-uuid",
   "name": "Aurelia Midi Dress",
+  "productName": "Aurelia Midi Dress",
   "slug": "aurelia-midi-dress",
   "imageUrl": "https://cdn.example/path.jpg",
+  "image": "https://cdn.example/path.jpg",
   "variation": "Black / M",
   "quantity": 1,
   "unitPrice": 48000,
-  "lineTotal": 48000
+  "lineTotal": 48000,
+  "subtotal": 48000
 }
 ```
 
@@ -146,7 +150,9 @@ Only relevant sections are included for each event.
 {
   "id": "payment-uuid",
   "reference": "MDVPAY_...",
+  "transactionReference": "MDVPAY_...",
   "provider": "alatpay",
+  "method": "alatpay",
   "kind": "payment",
   "paymentType": "full_payment",
   "status": "success",
@@ -242,6 +248,7 @@ UUIDs and provider references below are illustrative.
 
 ```json
 {
+  "event": "order.payment_successful",
   "event_id": "1d4729f4-73d5-4b9f-b0a4-a65f51e327a8",
   "event_type": "payment_successful",
   "event_version": "1.0",
@@ -273,10 +280,44 @@ UUIDs and provider references below are illustrative.
       "email": "ada@example.com",
       "phone": "+2348012345678"
     },
+    "items": [
+      {
+        "productId": "49f4a75e-2f68-4fcb-a7e2-df8ee47c2c6a",
+        "name": "Aurelia Midi Dress",
+        "productName": "Aurelia Midi Dress",
+        "slug": "aurelia-midi-dress",
+        "imageUrl": "https://cdn.example/dress.jpg",
+        "image": "https://cdn.example/dress.jpg",
+        "variation": "Black / M",
+        "quantity": 1,
+        "unitPrice": 48000,
+        "lineTotal": 48000,
+        "subtotal": 48000
+      }
+    ],
+    "delivery": {
+      "method": "standard",
+      "estimate": "2-4 business days",
+      "recipient": "Ada Lovelace",
+      "phone": "+2348012345678",
+      "shippingAddress": {
+        "fullName": "Ada Lovelace",
+        "line1": "12 Example Street",
+        "line2": null,
+        "city": "Lagos",
+        "state": "Lagos",
+        "postalCode": "100001",
+        "country": "Nigeria",
+        "phone": "+2348012345678"
+      },
+      "pickup": null
+    },
     "payment": {
       "id": "26dd4015-5a31-457d-84c4-0fa8a3d1ba10",
       "reference": "MDVPAY_MDV261216K7QX9_ab12cd34",
+      "transactionReference": "MDVPAY_MDV261216K7QX9_ab12cd34",
       "provider": "bachs",
+      "method": "bachs",
       "kind": "payment",
       "paymentType": "full_payment",
       "status": "success",
