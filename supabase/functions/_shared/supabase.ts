@@ -61,7 +61,7 @@ const secretCache = new Map<string, { value: string; at: number }>()
 
 export async function providerSecret(
   sb: SupabaseClient,
-  provider: 'alatpay' | 'bachs',
+  provider: 'alatpay' | 'bachs' | 'resend',
   key: string,
   envFallback?: string,
 ): Promise<string> {

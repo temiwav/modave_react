@@ -2,6 +2,7 @@
 // The HTML mirrors docs/email-templates/order-payment-confirmation.html and is
 // embedded so Supabase's Edge bundler does not depend on runtime filesystem IO.
 import { type SupabaseClient } from 'jsr:@supabase/supabase-js@2'
+import { providerSecret } from './supabase.ts'
 
 const TEMPLATE = `<!DOCTYPE html>
 <html lang="en">
@@ -58,7 +59,7 @@ const TEMPLATE = `<!DOCTYPE html>
       </td></tr>
       <tr><td style="padding:0 30px 25px;">
         <h2 style="font-size:17px; color:#171717; margin:0 0 15px; border-bottom:1px solid #eeeeee; padding-bottom:12px;">Delivery Information</h2>
-        <p style="font-size:13px; color:#777777; line-height:22px; margin:0;"><strong style="color:#222222;">Delivery Method:</strong> {{deliveryMethod}}<br><strong style="color:#222222;">Recipient:</strong> {{recipient}}<br><strong style="color:#222222;">Phone:</strong> {{phone}}<br><strong style="color:#222222;">Delivery Address:</strong> {{deliveryAddress}}</p>
+        <p style="font-size:13px; color:#777777; line-height:22px; margin:0;"><strong style="color:#222222;">Delivery Method:</strong> {{deliveryMethod}}<br><strong style="color:#222222;">Recipient:</strong> {{recipient}}<br><strong style="color:#222222;">Phone:</strong> {{phone}}<br><strong style="color:#222222;">Delivery Address:</strong> {{deliveryAddress}}<br><strong style="color:#222222;">Delivery Personnel:</strong> {{deliveryPersonnel}}<br><strong style="color:#222222;">Delivery Contact:</strong> {{deliveryPersonnelPhone}}</p>
       </td></tr>
       <tr><td style="padding:25px 30px; background-color:#f8f8f8;"><h2 style="margin:0 0 12px; font-size:17px; color:#171717;">What's Next?</h2><p style="margin:0; color:#666666; font-size:13px; line-height:23px;">Your order is now in our system. Our team will prepare it for processing and delivery. We'll keep you updated as your order progresses and send you another notification when it ships.</p></td></tr>
       <tr><td align="center" style="padding:30px;"><a href="{{appUrl}}" style="display:inline-block; padding:15px 32px; background-color:#111111; color:#ffffff; font-size:13px; font-weight:bold; text-decoration:none; letter-spacing:1px;">CONTINUE SHOPPING</a></td></tr>
@@ -112,6 +113,43 @@ interface OrderRow {
   order_items?: OrderItemRow[]
 }
 
+interface ResendConfig {
+  apiKey: string
+  senderName: string
+  senderEmail: string
+  supportEmail: string
+  websiteUrl: string
+}
+
+const DEFAULT_RESEND_CONFIG = {
+  senderName: 'MODA VE',
+  senderEmail: 'orders@modave.shop',
+  supportEmail: 'support@modave.shop',
+  websiteUrl: 'https://modave.shop',
+}
+
+export async function resendConfig(sb: SupabaseClient): Promise<ResendConfig> {
+  const [apiKey, senderName, senderEmail, supportEmail, websiteUrl] = await Promise.all([
+    providerSecret(sb, 'resend', 'api_key', 'RESEND_API_KEY'),
+    providerSecret(sb, 'resend', 'sender_name', 'RESEND_FROM_NAME'),
+    providerSecret(sb, 'resend', 'sender_email', 'RESEND_FROM_EMAIL'),
+    providerSecret(sb, 'resend', 'support_email', 'SUPPORT_EMAIL'),
+    providerSecret(sb, 'resend', 'website_url', 'APP_URL'),
+  ])
+  return {
+    apiKey,
+    senderName: senderName || DEFAULT_RESEND_CONFIG.senderName,
+    senderEmail: senderEmail || DEFAULT_RESEND_CONFIG.senderEmail,
+    supportEmail: supportEmail || DEFAULT_RESEND_CONFIG.supportEmail,
+    websiteUrl: websiteUrl || DEFAULT_RESEND_CONFIG.websiteUrl,
+  }
+}
+
+const DELIVERY_PERSONNEL = {
+  name: 'Mr Femi Okpanachi',
+  phone: '091493849834',
+}
+
 export interface EmailSendResult {
   action: 'sent' | 'skipped' | 'failed'
   deliveryId?: string
@@ -156,6 +194,7 @@ export function renderPaymentConfirmationEmail(
   order: OrderRow,
   payment: PaymentRow,
   amountReceived: number,
+  config?: Pick<ResendConfig, 'supportEmail' | 'websiteUrl'>,
 ): {
   subject: string
   html: string
@@ -169,8 +208,8 @@ export function renderPaymentConfirmationEmail(
       <td align="center" style="font-size:13px; color:#222222;">${text(item.quantity)}</td>
       <td align="right" style="font-size:13px; color:#222222;">${escapeHtml(money(item.line_total, currency))}</td>
     </tr>`).join('')
-  const appUrl = (Deno.env.get('APP_URL') ?? 'https://modave.shop').replace(/\/$/, '')
-  const supportEmail = Deno.env.get('SUPPORT_EMAIL') ?? 'support@modave.shop'
+  const appUrl = (config?.websiteUrl ?? Deno.env.get('APP_URL') ?? 'https://modave.shop').replace(/\/$/, '')
+  const supportEmail = config?.supportEmail ?? Deno.env.get('SUPPORT_EMAIL') ?? 'support@modave.shop'
   const orderDate = new Intl.DateTimeFormat('en-NG', {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -199,6 +238,8 @@ export function renderPaymentConfirmationEmail(
     recipient: text(address?.fullName ?? order.customer_name),
     phone: text(address?.phone ?? order.customer_phone),
     deliveryAddress: addressLine(address, order.delivery_estimate),
+    deliveryPersonnel: text(DELIVERY_PERSONNEL.name),
+    deliveryPersonnelPhone: text(DELIVERY_PERSONNEL.phone),
   })
 
   return {
@@ -226,7 +267,11 @@ const ORDER_STATUS_MESSAGES: Record<string, { heading: string; message: string }
   },
 }
 
-export function renderOrderStatusEmail(order: OrderRow, status: string): {
+export function renderOrderStatusEmail(
+  order: OrderRow,
+  status: string,
+  config?: Pick<ResendConfig, 'supportEmail' | 'websiteUrl'>,
+): {
   subject: string
   html: string
 } {
@@ -234,8 +279,8 @@ export function renderOrderStatusEmail(order: OrderRow, status: string): {
     heading: 'Order Status Update',
     message: 'Your order status has been updated.',
   }
-  const appUrl = (Deno.env.get('APP_URL') ?? 'https://modave.shop').replace(/\/$/, '')
-  const supportEmail = Deno.env.get('SUPPORT_EMAIL') ?? 'support@modave.shop'
+  const appUrl = (config?.websiteUrl ?? Deno.env.get('APP_URL') ?? 'https://modave.shop').replace(/\/$/, '')
+  const supportEmail = config?.supportEmail ?? Deno.env.get('SUPPORT_EMAIL') ?? 'support@modave.shop'
   const orderDate = new Intl.DateTimeFormat('en-NG', { dateStyle: 'medium', timeStyle: 'short' })
     .format(new Date(order.created_at))
   const items = (order.order_items ?? []).map((item) => `
@@ -245,23 +290,37 @@ export function renderOrderStatusEmail(order: OrderRow, status: string): {
       <td align="right" style="font-size:13px; color:#222222;">${escapeHtml(money(item.line_total, 'NGN'))}</td>
     </tr>`).join('')
   const address = order.shipping_address
-  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${escapeHtml(meta.heading)} | Moda ve</title></head><body style="margin:0;padding:0;background-color:#f5f5f5;font-family:Arial,Helvetica,sans-serif;color:#222222;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f5f5f5;padding:30px 10px;"><tr><td align="center"><table width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;background-color:#ffffff;"><tr><td align="center" style="background-color:#111111;padding:30px 20px;"><a href="${escapeHtml(appUrl)}" style="color:#ffffff;text-decoration:none;font-size:30px;font-weight:bold;letter-spacing:4px;">MODA VE</a><p style="margin:8px 0 0;color:#cccccc;font-size:11px;letter-spacing:3px;">STYLE. ELEGANCE. YOU.</p></td></tr><tr><td align="center" style="padding:40px 30px 20px;"><h1 style="margin:0 0 12px;color:#171717;font-size:25px;font-weight:600;">${escapeHtml(meta.heading)}</h1><p style="margin:0;color:#666666;font-size:15px;line-height:25px;">Hi ${text(order.customer_name)},<br>${escapeHtml(meta.message)}</p></td></tr><tr><td style="padding:10px 30px 25px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f8f8f8;border:1px solid #eeeeee;"><tr><td align="center" style="padding:20px;"><p style="margin:0 0 7px;color:#888888;font-size:11px;letter-spacing:1px;">ORDER NUMBER</p><p style="margin:0;color:#111111;font-size:20px;font-weight:bold;">${text(order.order_number)}</p><p style="margin:10px 0 0;color:#238344;font-size:13px;font-weight:bold;text-transform:uppercase;">${text(status)}</p></td></tr></table></td></tr><tr><td style="padding:0 30px 25px;"><h2 style="font-size:17px;color:#171717;margin:0 0 15px;border-bottom:1px solid #eeeeee;padding-bottom:12px;">Order Summary</h2><table width="100%" cellpadding="8" cellspacing="0" border="0"><tr><td style="color:#777777;font-size:13px;">Order Date</td><td align="right" style="color:#222222;font-size:13px;">${escapeHtml(orderDate)}</td></tr><tr><td style="color:#777777;font-size:13px;">Order Total</td><td align="right" style="color:#222222;font-size:13px;font-weight:bold;">${escapeHtml(money(order.total, 'NGN'))}</td></tr><tr><td style="color:#777777;font-size:13px;">Delivery Method</td><td align="right" style="color:#222222;font-size:13px;">${text(order.delivery_method)}</td></tr></table></td></tr><tr><td style="padding:0 30px 25px;"><h2 style="font-size:17px;color:#171717;margin:0 0 15px;border-bottom:1px solid #eeeeee;padding-bottom:12px;">Items Ordered</h2><table width="100%" cellpadding="10" cellspacing="0" border="0"><tr style="background-color:#f8f8f8;"><th align="left" style="font-size:12px;color:#777777;">Product</th><th align="center" style="font-size:12px;color:#777777;">Qty</th><th align="right" style="font-size:12px;color:#777777;">Amount</th></tr>${items}</table></td></tr><tr><td style="padding:0 30px 25px;"><h2 style="font-size:17px;color:#171717;margin:0 0 15px;border-bottom:1px solid #eeeeee;padding-bottom:12px;">Delivery Information</h2><p style="font-size:13px;color:#777777;line-height:22px;margin:0;"><strong style="color:#222222;">Recipient:</strong> ${text(address?.fullName ?? order.customer_name)}<br><strong style="color:#222222;">Phone:</strong> ${text(address?.phone ?? order.customer_phone)}<br><strong style="color:#222222;">Delivery Address:</strong> ${addressLine(address, order.delivery_estimate)}</p></td></tr><tr><td align="center" style="padding:30px;"><a href="${escapeHtml(appUrl)}" style="display:inline-block;padding:15px 32px;background-color:#111111;color:#ffffff;font-size:13px;font-weight:bold;text-decoration:none;letter-spacing:1px;">CONTINUE SHOPPING</a></td></tr><tr><td align="center" style="padding:25px 30px;border-top:1px solid #eeeeee;"><p style="margin:0 0 8px;font-size:14px;font-weight:bold;color:#222222;">Need Help With Your Order?</p><p style="margin:0;font-size:13px;color:#777777;line-height:22px;">Email: <a href="mailto:${escapeHtml(supportEmail)}" style="color:#111111;text-decoration:none;font-weight:bold;">${escapeHtml(supportEmail)}</a><br>Website: <a href="${escapeHtml(appUrl)}" style="color:#111111;text-decoration:none;">${escapeHtml(appUrl.replace(/^https?:\/\//, ''))}</a></p></td></tr><tr><td align="center" style="background-color:#111111;padding:25px 20px;"><p style="margin:0 0 10px;color:#ffffff;font-size:18px;font-weight:bold;letter-spacing:3px;">MODA VE</p><p style="margin:0;color:#777777;font-size:10px;">&copy; 2026 Moda ve. All rights reserved.</p></td></tr></table></td></tr></table></body></html>`
+  let html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${escapeHtml(meta.heading)} | Moda ve</title></head><body style="margin:0;padding:0;background-color:#f5f5f5;font-family:Arial,Helvetica,sans-serif;color:#222222;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f5f5f5;padding:30px 10px;"><tr><td align="center"><table width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;background-color:#ffffff;"><tr><td align="center" style="background-color:#111111;padding:30px 20px;"><a href="${escapeHtml(appUrl)}" style="color:#ffffff;text-decoration:none;font-size:30px;font-weight:bold;letter-spacing:4px;">MODA VE</a><p style="margin:8px 0 0;color:#cccccc;font-size:11px;letter-spacing:3px;">STYLE. ELEGANCE. YOU.</p></td></tr><tr><td align="center" style="padding:40px 30px 20px;"><h1 style="margin:0 0 12px;color:#171717;font-size:25px;font-weight:600;">${escapeHtml(meta.heading)}</h1><p style="margin:0;color:#666666;font-size:15px;line-height:25px;">Hi ${text(order.customer_name)},<br>${escapeHtml(meta.message)}</p></td></tr><tr><td style="padding:10px 30px 25px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f8f8f8;border:1px solid #eeeeee;"><tr><td align="center" style="padding:20px;"><p style="margin:0 0 7px;color:#888888;font-size:11px;letter-spacing:1px;">ORDER NUMBER</p><p style="margin:0;color:#111111;font-size:20px;font-weight:bold;">${text(order.order_number)}</p><p style="margin:10px 0 0;color:#238344;font-size:13px;font-weight:bold;text-transform:uppercase;">${text(status)}</p></td></tr></table></td></tr><tr><td style="padding:0 30px 25px;"><h2 style="font-size:17px;color:#171717;margin:0 0 15px;border-bottom:1px solid #eeeeee;padding-bottom:12px;">Order Summary</h2><table width="100%" cellpadding="8" cellspacing="0" border="0"><tr><td style="color:#777777;font-size:13px;">Order Date</td><td align="right" style="color:#222222;font-size:13px;">${escapeHtml(orderDate)}</td></tr><tr><td style="color:#777777;font-size:13px;">Order Total</td><td align="right" style="color:#222222;font-size:13px;font-weight:bold;">${escapeHtml(money(order.total, 'NGN'))}</td></tr><tr><td style="color:#777777;font-size:13px;">Delivery Method</td><td align="right" style="color:#222222;font-size:13px;">${text(order.delivery_method)}</td></tr></table></td></tr><tr><td style="padding:0 30px 25px;"><h2 style="font-size:17px;color:#171717;margin:0 0 15px;border-bottom:1px solid #eeeeee;padding-bottom:12px;">Items Ordered</h2><table width="100%" cellpadding="10" cellspacing="0" border="0"><tr style="background-color:#f8f8f8;"><th align="left" style="font-size:12px;color:#777777;">Product</th><th align="center" style="font-size:12px;color:#777777;">Qty</th><th align="right" style="font-size:12px;color:#777777;">Amount</th></tr>${items}</table></td></tr><tr><td style="padding:0 30px 25px;"><h2 style="font-size:17px;color:#171717;margin:0 0 15px;border-bottom:1px solid #eeeeee;padding-bottom:12px;">Delivery Information</h2><p style="font-size:13px;color:#777777;line-height:22px;margin:0;"><strong style="color:#222222;">Recipient:</strong> ${text(address?.fullName ?? order.customer_name)}<br><strong style="color:#222222;">Phone:</strong> ${text(address?.phone ?? order.customer_phone)}<br><strong style="color:#222222;">Delivery Address:</strong> ${addressLine(address, order.delivery_estimate)}</p></td></tr><tr><td align="center" style="padding:30px;"><a href="${escapeHtml(appUrl)}" style="display:inline-block;padding:15px 32px;background-color:#111111;color:#ffffff;font-size:13px;font-weight:bold;text-decoration:none;letter-spacing:1px;">CONTINUE SHOPPING</a></td></tr><tr><td align="center" style="padding:25px 30px;border-top:1px solid #eeeeee;"><p style="margin:0 0 8px;font-size:14px;font-weight:bold;color:#222222;">Need Help With Your Order?</p><p style="margin:0;font-size:13px;color:#777777;line-height:22px;">Email: <a href="mailto:${escapeHtml(supportEmail)}" style="color:#111111;text-decoration:none;font-weight:bold;">${escapeHtml(supportEmail)}</a><br>Website: <a href="${escapeHtml(appUrl)}" style="color:#111111;text-decoration:none;">${escapeHtml(appUrl.replace(/^https?:\/\//, ''))}</a></p></td></tr><tr><td align="center" style="background-color:#111111;padding:25px 20px;"><p style="margin:0 0 10px;color:#ffffff;font-size:18px;font-weight:bold;letter-spacing:3px;">MODA VE</p><p style="margin:0;color:#777777;font-size:10px;">&copy; 2026 Moda ve. All rights reserved.</p></td></tr></table></td></tr></table></body></html>`
+  if (status === 'shipped') {
+    html = html.replace('</body>', `
+      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f5f5f5;padding:0 10px 30px;">
+        <tr><td align="center"><table width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;background-color:#ffffff;">
+          <tr><td style="padding:0 30px 25px;"><p style="font-size:13px;color:#777777;line-height:22px;margin:0;">
+            <strong style="color:#222222;">Delivery Personnel:</strong> ${text(DELIVERY_PERSONNEL.name)}<br>
+            <strong style="color:#222222;">Delivery Contact:</strong> ${text(DELIVERY_PERSONNEL.phone)}
+          </p></td></tr>
+        </table></td></tr>
+      </table></body>`)
+  }
   return {
     subject: `Your Moda ve order ${order.order_number} is now ${status}`,
     html,
   }
 }
 
-async function postResend(input: {
-  to: string
-  subject: string
-  html: string
-}): Promise<{ ok: boolean; id?: string; status: number; summary: string }> {
-  const apiKey = Deno.env.get('RESEND_API_KEY')?.trim()
-  if (!apiKey) return { ok: false, status: 0, summary: 'RESEND_API_KEY is not configured.' }
-  const fromEmail = (Deno.env.get('RESEND_FROM_EMAIL') ?? 'orders@modave.shop').trim()
-  const fromName = (Deno.env.get('RESEND_FROM_NAME') ?? 'MODAVE').trim()
-  const replyTo = (Deno.env.get('SUPPORT_EMAIL') ?? 'support@modave.shop').trim()
+async function postResend(
+  config: ResendConfig,
+  input: {
+    to: string
+    subject: string
+    html: string
+  },
+): Promise<{ ok: boolean; id?: string; status: number; summary: string }> {
+  const apiKey = config.apiKey
+  if (!apiKey) return { ok: false, status: 0, summary: 'Resend API key is not configured.' }
+  const fromEmail = config.senderEmail
+  const fromName = config.senderName
+  const replyTo = config.supportEmail
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
@@ -345,8 +404,9 @@ export async function sendPaymentConfirmationEmail(
     0,
   )
 
-  const rendered = renderPaymentConfirmationEmail(order as OrderRow, payment as PaymentRow, amountReceived)
-  const resend = await postResend({
+  const config = await resendConfig(sb)
+  const rendered = renderPaymentConfirmationEmail(order as OrderRow, payment as PaymentRow, amountReceived, config)
+  const resend = await postResend(config, {
     to: (order as OrderRow).customer_email,
     subject: rendered.subject,
     html: rendered.html,
@@ -402,8 +462,9 @@ export async function sendOrderStatusEmail(
     return { action: 'failed', deliveryId, reason }
   }
 
-  const rendered = renderOrderStatusEmail(order as OrderRow, status)
-  const resend = await postResend({
+  const config = await resendConfig(sb)
+  const rendered = renderOrderStatusEmail(order as OrderRow, status, config)
+  const resend = await postResend(config, {
     to: (order as OrderRow).customer_email,
     subject: rendered.subject,
     html: rendered.html,

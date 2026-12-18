@@ -1,6 +1,6 @@
 // resend-webhook — verified Resend delivery-event receiver.
 // API acceptance is `sent`; this webhook is the source for delivered/bounced/etc.
-import { json, preflight, rateLimit, serviceClient } from '../_shared/supabase.ts'
+import { json, preflight, providerSecret, rateLimit, serviceClient } from '../_shared/supabase.ts'
 
 const STATUS_BY_EVENT: Record<string, string> = {
   'email.delivered': 'delivered',
@@ -21,8 +21,7 @@ function base64Encode(bytes: ArrayBuffer): string {
   return btoa(binary)
 }
 
-async function verifySignature(raw: string, headers: Headers): Promise<boolean> {
-  const secret = Deno.env.get('RESEND_WEBHOOK_SECRET')?.trim()
+async function verifySignature(raw: string, headers: Headers, secret: string): Promise<boolean> {
   if (!secret) return false
   const id = headers.get('svix-id') ?? ''
   const timestamp = headers.get('svix-timestamp') ?? ''
@@ -51,7 +50,9 @@ Deno.serve(async (req: Request) => {
   }
 
   const raw = await req.text()
-  if (!(await verifySignature(raw, req.headers))) {
+  const sb = serviceClient()
+  const secret = await providerSecret(sb, 'resend', 'webhook_secret', 'RESEND_WEBHOOK_SECRET')
+  if (!(await verifySignature(raw, req.headers, secret))) {
     return json(req, { ok: false, reason: 'Invalid signature.' }, 401)
   }
 
@@ -67,7 +68,6 @@ Deno.serve(async (req: Request) => {
   if (!messageId) return json(req, { ok: true, ignored: 'no email id' })
 
   const status = STATUS_BY_EVENT[type]
-  const sb = serviceClient()
   const now = new Date().toISOString()
   const update: Record<string, unknown> = {
     provider_event_id: req.headers.get('svix-id'),

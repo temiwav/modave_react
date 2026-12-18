@@ -466,6 +466,7 @@
     "manage-staff": { "verify_jwt": true },
     "manage-outbound-webhooks": { "verify_jwt": true },
     "manage-transactional-emails": { "verify_jwt": true },
+    "manage-resend-config": { "verify_jwt": true },
     "update-order-status": { "verify_jwt": true }
   },
 

@@ -4,7 +4,7 @@ import { usePageMeta } from '@/hooks/usePageMeta'
 import { useAsync } from '@/hooks/useAsync'
 import { useToast } from '@/context/ToastProvider'
 import { isSupabaseConfigured } from '@/lib/supabase'
-import { credentialService, outboundWebhookService, transactionalEmailService } from '@/services/admin'
+import { credentialService, outboundWebhookService, resendConfigService, transactionalEmailService } from '@/services/admin'
 import { settingsService } from '@/services/settings'
 import type {
   MissingPaymentEmail,
@@ -146,6 +146,135 @@ function CredentialManager({ provider }: { provider: 'alatpay' | 'bachs' }) {
         Functions — the full value is never returned to the browser.
       </p>
     </div>
+  )
+}
+
+const RESEND_FIELDS: Array<{ key: string; label: string; secret: boolean; placeholder: string }> = [
+  { key: 'api_key', label: 'Resend API key', secret: true, placeholder: 're_…' },
+  { key: 'webhook_secret', label: 'Webhook signing secret', secret: true, placeholder: 'whsec_…' },
+  { key: 'sender_name', label: 'Sender name', secret: false, placeholder: 'MODA VE' },
+  { key: 'sender_email', label: 'Sender email address', secret: false, placeholder: 'orders@modave.shop' },
+  { key: 'support_email', label: 'Support email address', secret: false, placeholder: 'support@modave.shop' },
+  { key: 'website_url', label: 'Website URL', secret: false, placeholder: 'https://modave.shop' },
+]
+
+/** Resend settings — values are saved in Vault and never returned after save. */
+function ResendConfigManager() {
+  const { toast } = useToast()
+  const [configured, setConfigured] = useState<Record<string, ProviderSecretInfo>>({})
+  const [settings, setSettings] = useState<Record<string, string>>({})
+  const [values, setValues] = useState<Record<string, string>>({})
+  const [revealed, setRevealed] = useState<Record<string, boolean>>({})
+  const [connection, setConnection] = useState<'unknown' | 'success' | 'failed'>('unknown')
+  const [loaded, setLoaded] = useState(false)
+  const [busy, setBusy] = useState<'save' | 'test'>()
+
+  const reload = useCallback(async () => {
+    const res = await resendConfigService.get()
+    if (res.ok) {
+      setConfigured(res.configured)
+      setSettings(res.settings)
+    } else toast(res.reason ?? 'Could not load Resend configuration.', 'error')
+    setLoaded(true)
+  }, [toast])
+
+  useEffect(() => {
+    void reload()
+  }, [reload])
+
+  const save = async () => {
+    const submitted = Object.fromEntries(
+      RESEND_FIELDS.map(({ key }) => [key, (values[key] ?? '').trim()]).filter(([, value]) => value),
+    )
+    if (!Object.keys(submitted).length) {
+      toast('Enter at least one Resend configuration value first.', 'error')
+      return
+    }
+    setBusy('save')
+    const res = await resendConfigService.save(submitted)
+    setBusy(undefined)
+    if (res.ok) {
+      toast('Resend configuration saved securely.', 'success')
+      setValues({})
+      setConnection('unknown')
+      void reload()
+    } else toast(res.reason ?? 'Could not save Resend configuration.', 'error')
+  }
+
+  const test = async () => {
+    setBusy('test')
+    const res = await resendConfigService.test()
+    setBusy(undefined)
+    setConnection(res.ok && res.connected ? 'success' : 'failed')
+    toast(res.reason ?? 'Resend connection test completed.', res.ok && res.connected ? 'success' : 'error')
+  }
+
+  if (!loaded) return <Spinner className="size-5" />
+  const apiConfigured = Boolean(configured.api_key)
+  const status = apiConfigured
+    ? connection === 'success'
+      ? ['Connection successful', 'bg-success-soft text-success']
+      : connection === 'failed'
+        ? ['Connection failed', 'bg-danger-soft text-danger']
+        : ['Configured', 'bg-warning-soft text-warning']
+    : ['Not configured', 'bg-danger-soft text-danger']
+
+  return (
+    <section className="mt-6 rounded-card-lg border border-line bg-paper p-5 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="flex items-center gap-2 text-base font-semibold">
+            <Mail className="size-4 text-accent" /> Resend Email Configuration
+          </h2>
+          <p className="mt-1 max-w-2xl text-sm text-muted">
+            API credentials are stored encrypted in Supabase Vault. Saved secrets are never shown again.
+          </p>
+        </div>
+        <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${status[1]}`}>{status[0]}</span>
+      </div>
+
+      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        {RESEND_FIELDS.map(({ key, label, secret, placeholder }) => (
+          <Field
+            key={key}
+            label={label}
+            hint={configured[key] ? `Configured (${configured[key].masked})` : secret ? 'Not configured' : `Default: ${settings[key] ?? placeholder}`}
+          >
+            <div className="flex gap-2">
+              <TextInput
+                type={secret && !revealed[key] ? 'password' : 'text'}
+                value={values[key] ?? ''}
+                onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.value }))}
+                placeholder={configured[key] ? 'Enter a replacement value…' : (settings[key] ?? placeholder)}
+                autoComplete="off"
+                className="h-9 text-xs"
+              />
+              {secret ? (
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm shrink-0"
+                  onClick={() => setRevealed((v) => ({ ...v, [key]: !v[key] }))}
+                >
+                  {revealed[key] ? 'Hide' : 'Show'}
+                </button>
+              ) : null}
+            </div>
+          </Field>
+        ))}
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        <button type="button" className="btn btn-primary btn-sm" disabled={busy === 'save'} onClick={() => void save()}>
+          {busy === 'save' ? 'Saving…' : 'Save Configuration'}
+        </button>
+        <button type="button" className="btn btn-outline btn-sm" disabled={busy === 'test'} onClick={() => void test()}>
+          {busy === 'test' ? 'Testing…' : 'Test Resend Connection'}
+        </button>
+        <button type="button" className="btn btn-outline btn-sm" onClick={() => void reload()}>
+          <RefreshCw className="size-3.5" /> Refresh
+        </button>
+      </div>
+    </section>
   )
 }
 
@@ -795,6 +924,7 @@ export function AdminIntegrationsPage() {
         </section>
       </div>
 
+      <ResendConfigManager />
       <TransactionalEmailRecovery />
       {/* Make.com/Gmail transactional email delivery is replaced by Resend. Generic webhook
           records and backend endpoints are preserved, but the destination UI is disabled. */}

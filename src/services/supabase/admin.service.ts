@@ -156,6 +156,12 @@ export interface TransactionalEmailResult {
   status?: number
 }
 
+export interface ResendConfigState {
+  configured: Record<string, ProviderSecretInfo>
+  settings: Record<string, string>
+  defaults: Record<string, string>
+}
+
 export interface AdminCatalogService {
   listAllProducts(): Promise<Product[]>
   listTaxonomy(): Promise<Taxonomy>
@@ -426,6 +432,14 @@ export const supabaseOutboundWebhookService = {
       'manage-outbound-webhooks',
       { action: 'dispatch' },
     ),
+}
+
+export const supabaseResendConfigService = {
+  get: () => invoke<ResendConfigState>('manage-resend-config', { action: 'get' }),
+  save: (values: Record<string, string>) =>
+    invoke('manage-resend-config', { action: 'save', values }),
+  test: () =>
+    invoke<{ connected: boolean; reason: string }>('manage-resend-config', { action: 'test' }),
 }
 
 export const supabaseTransactionalEmailService = {

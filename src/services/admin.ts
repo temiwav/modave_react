@@ -15,6 +15,7 @@ import {
   supabaseAdminTaxonomy,
   supabaseCredentialService,
   supabaseOutboundWebhookService,
+  supabaseResendConfigService,
   supabaseStaffService,
   supabaseTransactionalEmailService,
   type AdminCatalogService,
@@ -176,6 +177,14 @@ export const staffService = {
       () => supabaseStaffService.assign(userId, role),
       async () => ({ ok: false as const, reason: 'Staff management requires the live Supabase backend.', role }),
     ),
+}
+
+/** Resend configuration — Edge Function + Vault; secrets never return to the browser. */
+export const resendConfigService = {
+  get: () => (requireBackend(), supabaseResendConfigService.get()),
+  save: (values: Record<string, string>) =>
+    (requireBackend(), supabaseResendConfigService.save(values)),
+  test: () => (requireBackend(), supabaseResendConfigService.test()),
 }
 
 /** Provider credential management — Edge Function only, never readable client-side. */
