@@ -18,6 +18,7 @@ import {
   loadPaymentByReference,
 } from '../_shared/payments.ts'
 import { scheduleOutboundDispatch } from '../_shared/outbound.ts'
+import { schedulePaymentConfirmationEmail } from '../_shared/transactional-email.ts'
 
 // Account payment events we act on — subscription/other events are ignored.
 const SUPPORTED_EVENTS = new Set([
@@ -112,6 +113,7 @@ Deno.serve(async (req: Request) => {
       })
       if (!res.ok) return json(req, { ok: false, reason: res.reason }, 400)
       scheduleOutboundDispatch(sb, 'bachs-webhook')
+      schedulePaymentConfirmationEmail(sb, payment.id, 'bachs-webhook')
       return json(req, { ok: true, status: 'success', alreadyProcessed: res.alreadyProcessed ?? false })
     }
 

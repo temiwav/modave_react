@@ -21,6 +21,7 @@ import {
   type PaymentRow,
 } from '../_shared/payments.ts'
 import { scheduleOutboundDispatch } from '../_shared/outbound.ts'
+import { schedulePaymentConfirmationEmail } from '../_shared/transactional-email.ts'
 
 Deno.serve(async (req: Request) => {
   const pre = preflight(req)
@@ -99,6 +100,7 @@ Deno.serve(async (req: Request) => {
       })
       if (!res.ok) return json(req, { ok: false, reason: res.reason }, 400)
       scheduleOutboundDispatch(sb, 'alatpay-webhook')
+      schedulePaymentConfirmationEmail(sb, payment.id, 'alatpay-webhook')
       return json(req, { ok: true, status: 'success', alreadyProcessed: res.alreadyProcessed ?? false })
     }
 

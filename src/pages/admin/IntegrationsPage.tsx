@@ -1,16 +1,18 @@
-import { Copy, KeyRound, RefreshCw, RotateCcw, Send, ShieldCheck, ShieldX, Trash2, Webhook } from 'lucide-react'
+import { Copy, KeyRound, Mail, RefreshCw, RotateCcw, Send, ShieldCheck, ShieldX, Trash2, Webhook } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { useAsync } from '@/hooks/useAsync'
 import { useToast } from '@/context/ToastProvider'
 import { isSupabaseConfigured } from '@/lib/supabase'
-import { credentialService, outboundWebhookService } from '@/services/admin'
+import { credentialService, outboundWebhookService, transactionalEmailService } from '@/services/admin'
 import { settingsService } from '@/services/settings'
 import type {
+  MissingPaymentEmail,
   OutboundWebhookDelivery,
   OutboundWebhookDestination,
   OutboundWebhookEventType,
   ProviderSecretInfo,
+  TransactionalEmailDelivery,
 } from '@/services/supabase/admin.service'
 import { AdminPageHeader } from '@/components/admin/admin-ui'
 import { Field, TextInput, Toggle } from '@/components/ui/forms'
@@ -161,7 +163,7 @@ const OUTBOUND_WEBHOOKS: Record<OutboundWebhookEventType, { label: string; descr
 const formatDate = (value: string | null | undefined) =>
   value ? new Intl.DateTimeFormat('en-NG', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—'
 
-const statusClass = (status: OutboundWebhookDelivery['status']) =>
+const statusClass = (status: string) =>
   status === 'delivered'
     ? 'bg-success-soft text-success'
     : status === 'failed' || status === 'dead_letter'
@@ -415,6 +417,157 @@ function OutboundWebhookManager() {
   )
 }
 
+/** Resend payment-confirmation recovery — identifies paid orders without a sent email. */
+function TransactionalEmailRecovery() {
+  const { toast } = useToast()
+  const [missing, setMissing] = useState<MissingPaymentEmail[]>([])
+  const [deliveries, setDeliveries] = useState<TransactionalEmailDelivery[]>([])
+  const [loaded, setLoaded] = useState(false)
+  const [busy, setBusy] = useState<string>()
+
+  const reload = useCallback(async () => {
+    const res = await transactionalEmailService.list()
+    if (res.ok) {
+      setMissing(res.missing)
+      setDeliveries(res.deliveries)
+    }
+    setLoaded(true)
+  }, [])
+
+  useEffect(() => {
+    void reload()
+  }, [reload])
+
+  const send = async (paymentId: string) => {
+    setBusy(`send:${paymentId}`)
+    const res = await transactionalEmailService.send(paymentId)
+    setBusy(undefined)
+    if (res.ok) toast(`Email ${res.result.action}.`, res.result.action === 'failed' ? 'error' : 'success')
+    else toast(res.reason ?? 'Could not send the confirmation email.', 'error')
+    void reload()
+  }
+
+  const retry = async (deliveryId: string) => {
+    setBusy(`retry:${deliveryId}`)
+    const res = await transactionalEmailService.retry(deliveryId)
+    setBusy(undefined)
+    if (res.ok) toast(`Email ${res.result.action}.`, res.result.action === 'failed' ? 'error' : 'success')
+    else toast(res.reason ?? 'Could not retry the email.', 'error')
+    void reload()
+  }
+
+  const sendMissing = async () => {
+    setBusy('bulk')
+    const res = await transactionalEmailService.sendMissing(10)
+    setBusy(undefined)
+    if (res.ok) {
+      toast(`Processed ${res.processed}: ${res.sent} sent, ${res.skipped} skipped, ${res.failed} failed.`, 'success')
+    } else toast(res.reason ?? 'Could not send missing emails.', 'error')
+    void reload()
+  }
+
+  if (!loaded) return <Spinner className="size-5" />
+  if (!isSupabaseConfigured()) return null
+
+  return (
+    <section className="mt-6 rounded-card-lg border border-line bg-paper p-5 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="flex items-center gap-2 text-base font-semibold">
+            <Mail className="size-4 text-accent" /> Payment confirmation emails
+          </h2>
+          <p className="mt-1 max-w-2xl text-sm text-muted">
+            Verified full and partial payments missing a successful Resend confirmation. A sent record means Resend accepted the message, not guaranteed inbox delivery.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button type="button" className="btn btn-outline btn-sm" disabled={!missing.length || busy === 'bulk'} onClick={() => void sendMissing()}>
+            {busy === 'bulk' ? 'Sending…' : 'Send missing'}
+          </button>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => void reload()}>
+            <RefreshCw className="size-3.5" /> Refresh
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-5 overflow-x-auto rounded-card border border-line">
+        <table className="w-full min-w-[760px] text-left text-xs">
+          <thead className="bg-canvas text-muted">
+            <tr>
+              <th className="px-3 py-2 font-medium">Order</th>
+              <th className="px-3 py-2 font-medium">Customer</th>
+              <th className="px-3 py-2 font-medium">Payment</th>
+              <th className="px-3 py-2 font-medium">Received</th>
+              <th className="px-3 py-2 font-medium">Balance</th>
+              <th className="px-3 py-2 font-medium">Email</th>
+              <th className="px-3 py-2 font-medium">Action</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {missing.length === 0 ? (
+              <tr><td colSpan={7} className="px-3 py-6 text-center text-muted">No missing payment confirmation emails.</td></tr>
+            ) : missing.map((row) => (
+              <tr key={row.paymentId}>
+                <td className="px-3 py-2.5 font-mono">{row.orderNumber}</td>
+                <td className="px-3 py-2.5">{row.customerEmail}</td>
+                <td className="px-3 py-2.5 capitalize">{row.paymentKind === 'commitment' ? 'Partial / COD' : 'Full'} · {row.paymentStatus}</td>
+                <td className="px-3 py-2.5">NGN {row.amountReceived.toLocaleString('en-NG')}</td>
+                <td className="px-3 py-2.5">NGN {row.amountRemaining.toLocaleString('en-NG')}</td>
+                <td className="px-3 py-2.5 capitalize">{row.emailStatus}</td>
+                <td className="px-3 py-2.5">
+                  <button type="button" className="btn btn-outline btn-sm" disabled={busy === `send:${row.paymentId}`} onClick={() => void send(row.paymentId)}>
+                    <Send className="size-3.5" /> {busy === `send:${row.paymentId}` ? 'Sending…' : 'Send'}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="mt-6">
+        <h3 className="text-sm font-semibold">Recent email deliveries</h3>
+        <div className="mt-3 overflow-x-auto rounded-card border border-line">
+          <table className="w-full min-w-[760px] text-left text-xs">
+            <thead className="bg-canvas text-muted">
+              <tr>
+                <th className="px-3 py-2 font-medium">Order</th>
+                <th className="px-3 py-2 font-medium">Recipient</th>
+                <th className="px-3 py-2 font-medium">Status</th>
+                <th className="px-3 py-2 font-medium">Attempts</th>
+                <th className="px-3 py-2 font-medium">Resend ID</th>
+                <th className="px-3 py-2 font-medium">Result</th>
+                <th className="px-3 py-2 font-medium">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {deliveries.length === 0 ? (
+                <tr><td colSpan={7} className="px-3 py-6 text-center text-muted">No transactional email deliveries yet.</td></tr>
+              ) : deliveries.map((delivery) => (
+                <tr key={delivery.id}>
+                  <td className="px-3 py-2.5 font-mono">{delivery.order_number}</td>
+                  <td className="px-3 py-2.5">{delivery.customer_email}</td>
+                  <td className="px-3 py-2.5"><span className={`rounded-full px-2 py-0.5 font-semibold capitalize ${statusClass(delivery.status)}`}>{delivery.status}</span></td>
+                  <td className="px-3 py-2.5">{delivery.attempt_count}</td>
+                  <td className="px-3 py-2.5 font-mono">{delivery.resend_message_id ?? '—'}</td>
+                  <td className="max-w-52 px-3 py-2.5">{delivery.last_error ?? formatDate(delivery.sent_at)}</td>
+                  <td className="px-3 py-2.5">
+                    {delivery.status === 'failed' && (
+                      <button type="button" className="btn btn-outline btn-sm" disabled={busy === `retry:${delivery.id}`} onClick={() => void retry(delivery.id)}>
+                        <RotateCcw className="size-3.5" /> Retry
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 interface ProviderHealth {
   enabled?: boolean
   configured?: boolean
@@ -634,6 +787,7 @@ export function AdminIntegrationsPage() {
       </div>
 
       <OutboundWebhookManager />
+      <TransactionalEmailRecovery />
     </>
   )
 }

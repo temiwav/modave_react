@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order and Payment Received | Moda ve</title>
+</head>
+
+<body style="margin:0; padding:0; background-color:#f5f5f5; font-family:Arial, Helvetica, sans-serif; color:#222222;">
+
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f5f5f5; padding:30px 10px;">
+    <tr>
+      <td align="center">
+
+        <table width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px; width:100%; background-color:#ffffff;">
+
+          <!-- BRAND HEADER -->
+          <tr>
+            <td align="center" style="background-color:#111111; padding:30px 20px;">
+              <a href="{{appUrl}}" style="color:#ffffff; text-decoration:none; font-size:30px; font-weight:bold; letter-spacing:4px;">
+                MODA VE
+              </a>
+              <p style="margin:8px 0 0; color:#cccccc; font-size:11px; letter-spacing:3px;">
+                STYLE. ELEGANCE. YOU.
+              </p>
+            </td>
+          </tr>
+
+          <!-- SUCCESS MESSAGE -->
+          <tr>
+            <td align="center" style="padding:40px 30px 20px;">
+              <div style="width:55px; height:55px; line-height:55px; border-radius:50%; background-color:#eaf5ed; color:#238344; font-size:28px; font-weight:bold; margin:0 auto 20px;">
+                &#10003;
+              </div>
+
+              <h1 style="margin:0 0 12px; color:#171717; font-size:25px; font-weight:600;">
+                Thank You for Your Order!
+              </h1>
+
+              <p style="margin:0; color:#666666; font-size:15px; line-height:25px;">
+                Hi {{customerName}},<br>
+                We've successfully received your order and payment. Thank you for shopping with Moda ve!
+              </p>
+            </td>
+          </tr>
+
+          <!-- ORDER NUMBER -->
+          <tr>
+            <td style="padding:10px 30px 25px;">
+              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f8f8f8; border:1px solid #eeeeee;">
+                <tr>
+                  <td align="center" style="padding:20px;">
+                    <p style="margin:0 0 7px; color:#888888; font-size:11px; letter-spacing:1px;">
+                      ORDER NUMBER
+                    </p>
+                    <p style="margin:0; color:#111111; font-size:20px; font-weight:bold;">
+                      {{orderNumber}}
+                    </p>
+                    <p style="margin:10px 0 0; color:#238344; font-size:13px; font-weight:bold;">
+                      {{paymentReceivedLabel}}
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- ORDER DETAILS -->
+          <tr>
+            <td style="padding:0 30px 25px;">
+              <h2 style="font-size:17px; color:#171717; margin:0 0 15px; border-bottom:1px solid #eeeeee; padding-bottom:12px;">
+                Order Summary
+              </h2>
+
+              <table width="100%" cellpadding="8" cellspacing="0" border="0">
+                <tr>
+                  <td style="color:#777777; font-size:13px;">Order Number</td>
+                  <td align="right" style="color:#222222; font-size:13px; font-weight:bold;">{{orderNumber}}</td>
+                </tr>
+                <tr>
+                  <td style="color:#777777; font-size:13px;">Order Date</td>
+                  <td align="right" style="color:#222222; font-size:13px;">{{orderDate}}</td>
+                </tr>
+                <tr>
+                  <td style="color:#777777; font-size:13px;">Payment Method</td>
+                  <td align="right" style="color:#222222; font-size:13px;">{{paymentMethod}}</td>
+                </tr>
+                <tr>
+                  <td style="color:#777777; font-size:13px;">Payment Status</td>
+                  <td align="right" style="color:#238344; font-size:13px; font-weight:bold;">{{paymentStatus}}</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- PRODUCTS -->
+          <tr>
+            <td style="padding:0 30px 25px;">
+              <h2 style="font-size:17px; color:#171717; margin:0 0 15px; border-bottom:1px solid #eeeeee; padding-bottom:12px;">
+                Items Ordered
+              </h2>
+
+              <table width="100%" cellpadding="10" cellspacing="0" border="0">
+                <tr style="background-color:#f8f8f8;">
+                  <th align="left" style="font-size:12px; color:#777777;">Product</th>
+                  <th align="center" style="font-size:12px; color:#777777;">Qty</th>
+                  <th align="right" style="font-size:12px; color:#777777;">Amount</th>
+                </tr>
+
+                {{items}}
+              </table>
+            </td>
+          </tr>
+
+          <!-- PRICE BREAKDOWN -->
+          <tr>
+            <td style="padding:0 30px 25px;">
+              <h2 style="font-size:17px; color:#171717; margin:0 0 15px; border-bottom:1px solid #eeeeee; padding-bottom:12px;">
+                Payment Summary
+              </h2>
+
+              <table width="100%" cellpadding="8" cellspacing="0" border="0">
+                <tr>
+                  <td style="font-size:13px; color:#777777;">Subtotal</td>
+                  <td align="right" style="font-size:13px; color:#222222;">{{subtotal}}</td>
+                </tr>
+                <tr>
+                  <td style="font-size:13px; color:#777777;">Discount</td>
+                  <td align="right" style="font-size:13px; color:#222222;">{{discount}}</td>
+                </tr>
+                <tr>
+                  <td style="font-size:13px; color:#777777;">Delivery Fee</td>
+                  <td align="right" style="font-size:13px; color:#222222;">{{deliveryFee}}</td>
+                </tr>
+                <tr>
+                  <td style="font-size:13px; color:#777777;">Tax</td>
+                  <td align="right" style="font-size:13px; color:#222222;">{{tax}}</td>
+                </tr>
+                <tr>
+                  <td colspan="2" style="border-top:1px solid #dddddd; padding-top:15px;"></td>
+                </tr>
+                <tr>
+                  <td style="font-size:16px; font-weight:bold; color:#171717;">Total Order Amount</td>
+                  <td align="right" style="font-size:18px; font-weight:bold; color:#171717;">{{total}}</td>
+                </tr>
+                <tr>
+                  <td style="font-size:13px; color:#238344;">Amount Received</td>
+                  <td align="right" style="font-size:14px; font-weight:bold; color:#238344;">{{amountReceived}}</td>
+                </tr>
+                <tr>
+                  <td style="font-size:13px; color:#777777;">Remaining Balance</td>
+                  <td align="right" style="font-size:13px; color:#222222;">{{amountRemaining}}</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- DELIVERY DETAILS -->
+          <tr>
+            <td style="padding:0 30px 25px;">
+              <h2 style="font-size:17px; color:#171717; margin:0 0 15px; border-bottom:1px solid #eeeeee; padding-bottom:12px;">
+                Delivery Information
+              </h2>
+
+              <p style="font-size:13px; color:#777777; line-height:22px; margin:0;">
+                <strong style="color:#222222;">Delivery Method:</strong>
+                {{deliveryMethod}}
+                <br>
+                <strong style="color:#222222;">Recipient:</strong>
+                {{recipient}}
+                <br>
+                <strong style="color:#222222;">Phone:</strong>
+                {{phone}}
+                <br>
+                <strong style="color:#222222;">Delivery Address:</strong>
+                {{deliveryAddress}}
+              </p>
+            </td>
+          </tr>
+
+          <!-- NEXT STEPS -->
+          <tr>
+            <td style="padding:25px 30px; background-color:#f8f8f8;">
+              <h2 style="margin:0 0 12px; font-size:17px; color:#171717;">
+                What's Next?
+              </h2>
+              <p style="margin:0; color:#666666; font-size:13px; line-height:23px;">
+                Your order is now in our system. Our team will prepare it for processing and delivery. We'll keep you updated as your order progresses and send you another notification when it ships.
+              </p>
+            </td>
+          </tr>
+
+          <!-- WEBSITE BUTTON -->
+          <tr>
+            <td align="center" style="padding:30px;">
+              <a href="{{appUrl}}"
+                 style="display:inline-block; padding:15px 32px; background-color:#111111; color:#ffffff; font-size:13px; font-weight:bold; text-decoration:none; letter-spacing:1px;">
+                CONTINUE SHOPPING
+              </a>
+            </td>
+          </tr>
+
+          <!-- SUPPORT -->
+          <tr>
+            <td align="center" style="padding:25px 30px; border-top:1px solid #eeeeee;">
+              <p style="margin:0 0 8px; font-size:14px; font-weight:bold; color:#222222;">
+                Need Help With Your Order?
+              </p>
+              <p style="margin:0; font-size:13px; color:#777777; line-height:22px;">
+                Our support team is happy to assist you.<br>
+                Email:
+                <a href="mailto:{{supportEmail}}" style="color:#111111; text-decoration:none; font-weight:bold;">
+                  {{supportEmail}}
+                </a>
+                <br>
+                Website:
+                <a href="{{appUrl}}" style="color:#111111; text-decoration:none;">
+                  {{websiteLabel}}
+                </a>
+              </p>
+            </td>
+          </tr>
+
+          <!-- FOOTER -->
+          <tr>
+            <td align="center" style="background-color:#111111; padding:25px 20px;">
+              <p style="margin:0 0 10px; color:#ffffff; font-size:18px; font-weight:bold; letter-spacing:3px;">
+                MODA VE
+              </p>
+              <p style="margin:0 0 10px; color:#aaaaaa; font-size:11px; line-height:19px;">
+                Thank you for choosing Moda ve.<br>
+                We appreciate your business.
+              </p>
+              <p style="margin:0; color:#777777; font-size:10px;">
+                &copy; 2026 Moda ve. All rights reserved.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+
+      </td>
+    </tr>
+  </table>
+
+</body>
+</html>

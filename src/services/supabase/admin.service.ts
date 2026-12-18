@@ -119,6 +119,40 @@ export interface OutboundWebhookTestResult {
   durationMs: number
 }
 
+export interface MissingPaymentEmail {
+  paymentId: string
+  orderId: string | null
+  orderNumber: string
+  customerEmail: string
+  paymentKind: string
+  paymentStatus: string
+  amountReceived: number
+  amountRemaining: number
+  emailStatus: string
+  paidAt: string
+}
+
+export interface TransactionalEmailDelivery {
+  id: string
+  order_number: string
+  customer_email: string
+  email_type: string
+  status: 'pending' | 'sending' | 'sent' | 'failed' | 'skipped'
+  resend_message_id: string | null
+  attempt_count: number
+  last_error: string | null
+  sent_at: string | null
+  created_at: string
+}
+
+export interface TransactionalEmailResult {
+  action: 'sent' | 'skipped' | 'failed'
+  deliveryId?: string
+  messageId?: string
+  reason?: string
+  status?: number
+}
+
 export interface AdminCatalogService {
   listAllProducts(): Promise<Product[]>
   listTaxonomy(): Promise<Taxonomy>
@@ -389,6 +423,32 @@ export const supabaseOutboundWebhookService = {
       'manage-outbound-webhooks',
       { action: 'dispatch' },
     ),
+}
+
+export const supabaseTransactionalEmailService = {
+  list: () =>
+    invoke<{ missing: MissingPaymentEmail[]; deliveries: TransactionalEmailDelivery[] }>(
+      'manage-transactional-emails',
+      { action: 'list' },
+    ),
+  send: (paymentId: string) =>
+    invoke<{ result: TransactionalEmailResult }>('manage-transactional-emails', {
+      action: 'send_payment',
+      paymentId,
+    }),
+  retry: (deliveryId: string) =>
+    invoke<{ result: TransactionalEmailResult }>('manage-transactional-emails', {
+      action: 'retry_delivery',
+      deliveryId,
+    }),
+  sendMissing: (limit = 10) =>
+    invoke<{
+      processed: number
+      sent: number
+      skipped: number
+      failed: number
+      results: Array<{ orderNumber: string; customerEmail: string; paymentId: string; result: TransactionalEmailResult }>
+    }>('manage-transactional-emails', { action: 'send_missing', limit }),
 }
 
 /* ============================ Ops modules ==================================

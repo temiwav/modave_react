@@ -16,6 +16,7 @@ import {
   supabaseCredentialService,
   supabaseOutboundWebhookService,
   supabaseStaffService,
+  supabaseTransactionalEmailService,
   type AdminCatalogService,
   type AdminDashboardData,
   type AdminCustomer,
@@ -227,6 +228,14 @@ export const outboundWebhookService = {
     eventId: string,
   ) => (requireBackend(), supabaseOutboundWebhookService.retry(eventType, eventId)),
   dispatch: () => (requireBackend(), supabaseOutboundWebhookService.dispatch()),
+}
+
+/** Resend transactional email recovery — Edge Function only. */
+export const transactionalEmailService = {
+  list: () => (requireBackend(), supabaseTransactionalEmailService.list()),
+  send: (paymentId: string) => (requireBackend(), supabaseTransactionalEmailService.send(paymentId)),
+  retry: (deliveryId: string) => (requireBackend(), supabaseTransactionalEmailService.retry(deliveryId)),
+  sendMissing: (limit?: number) => (requireBackend(), supabaseTransactionalEmailService.sendMissing(limit)),
 }
 
 export const adminOrders = {

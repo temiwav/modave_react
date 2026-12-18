@@ -32,6 +32,7 @@ import {
   loadPaymentByReference,
 } from '../_shared/payments.ts'
 import { scheduleOutboundDispatch } from '../_shared/outbound.ts'
+import { schedulePaymentConfirmationEmail } from '../_shared/transactional-email.ts'
 
 interface Body {
   reference?: unknown
@@ -140,6 +141,7 @@ Deno.serve(async (req: Request) => {
         })
         if (!res.ok) return json(req, { ok: false, reason: res.reason }, 400)
         scheduleOutboundDispatch(sb, 'verify-payment')
+        schedulePaymentConfirmationEmail(sb, payment.id, 'verify-payment')
         return done('success')
       }
       if (mapped === 'failed') {
@@ -176,6 +178,7 @@ Deno.serve(async (req: Request) => {
         })
         if (!res.ok) return json(req, { ok: false, reason: res.reason }, 400)
         scheduleOutboundDispatch(sb, 'verify-payment')
+        schedulePaymentConfirmationEmail(sb, payment.id, 'verify-payment')
         return done('success')
       }
       if (mapped === 'failed' || mapped === 'cancelled' || mapped === 'expired') {
