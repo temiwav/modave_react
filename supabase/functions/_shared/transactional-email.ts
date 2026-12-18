@@ -147,7 +147,7 @@ export async function resendConfig(sb: SupabaseClient): Promise<ResendConfig> {
 
 const DELIVERY_PERSONNEL = {
   name: 'Mr Femi Okpanachi',
-  phone: '0914-9320-2378',
+  phone: '0914-930-2378',
 }
 
 export interface EmailSendResult {
