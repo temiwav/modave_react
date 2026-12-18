@@ -8,7 +8,10 @@ import {
   rateLimit,
   serviceClient,
 } from '../_shared/supabase.ts'
-import { sendPaymentConfirmationEmail } from '../_shared/transactional-email.ts'
+import {
+  sendManualEmailResend,
+  sendPaymentConfirmationEmail,
+} from '../_shared/transactional-email.ts'
 
 interface PaymentCandidate {
   id: string
@@ -106,7 +109,13 @@ Deno.serve(async (req: Request) => {
     return json(req, { ok: false, reason: 'Administrator access required.' }, 403)
   }
 
-  let body: { action?: unknown; paymentId?: unknown; deliveryId?: unknown; limit?: unknown }
+  let body: {
+    action?: unknown
+    paymentId?: unknown
+    deliveryId?: unknown
+    deliveryIds?: unknown
+    limit?: unknown
+  }
   try {
     body = (await req.json()) as typeof body
   } catch {
@@ -120,7 +129,9 @@ Deno.serve(async (req: Request) => {
       const [missing, deliveries] = await Promise.all([
         missingPayments(sb),
         sb.from('transactional_email_deliveries')
-          .select('id,order_number,customer_email,email_type,status,resend_message_id,attempt_count,last_error,sent_at,created_at')
+          .select(`id,order_id,order_number,customer_email,email_type,status,resend_message_id,
+            attempt_count,last_error,sent_at,created_at,parent_delivery_id,manual_resend_by_name,
+            manual_resend_at,orders(customer_name,created_at)`)
           .order('created_at', { ascending: false })
           .limit(50),
       ])
@@ -149,6 +160,58 @@ Deno.serve(async (req: Request) => {
       }
       const result = await sendPaymentConfirmationEmail(sb, delivery.payment_transaction_id, `admin-retry:${user.id}`)
       return json(req, { ok: result.action !== 'failed', result })
+    }
+
+    if (action === 'resend_delivery') {
+      const deliveryId = String(body.deliveryId ?? '')
+      if (!UUID.test(deliveryId)) return json(req, { ok: false, reason: 'Invalid delivery id.' }, 400)
+      const { data: claim, error } = await sb.rpc('create_manual_email_resend', {
+        p_delivery_id: deliveryId,
+        p_admin_id: user.id,
+        p_admin_name: String(user.user_metadata?.full_name ?? user.email ?? 'admin'),
+      })
+      if (error) throw new Error(error.message)
+      const result = claim as { action?: string; deliveryId?: string; reason?: string }
+      if (result.action !== 'send' || !result.deliveryId) {
+        return json(req, { ok: false, result: { action: 'skipped', deliveryId, reason: result.reason } }, 400)
+      }
+      const send = await sendManualEmailResend(sb, result.deliveryId, `manual-resend:${user.id}`)
+      return json(req, { ok: send.action !== 'failed', result: send })
+    }
+
+    if (action === 'resend_deliveries') {
+      const deliveryIds = Array.isArray(body.deliveryIds)
+        ? body.deliveryIds.map(String).filter((id) => UUID.test(id)).slice(0, 10)
+        : []
+      if (!deliveryIds.length) return json(req, { ok: false, reason: 'Select at least one valid email.' }, 400)
+      const results = []
+      for (const deliveryId of deliveryIds) {
+        const { data: claim, error } = await sb.rpc('create_manual_email_resend', {
+          p_delivery_id: deliveryId,
+          p_admin_id: user.id,
+          p_admin_name: String(user.user_metadata?.full_name ?? user.email ?? 'admin'),
+        })
+        const claimed = claim as { action?: string; deliveryId?: string; reason?: string } | null
+        if (error || claimed?.action !== 'send' || !claimed.deliveryId) {
+          results.push({
+            deliveryId,
+            result: { action: 'skipped', reason: error?.message ?? claimed?.reason ?? 'Could not create manual resend.' },
+          })
+          continue
+        }
+        results.push({
+          deliveryId,
+          result: await sendManualEmailResend(sb, claimed.deliveryId, `manual-resend:${user.id}`),
+        })
+      }
+      return json(req, {
+        ok: true,
+        processed: results.length,
+        sent: results.filter((r) => r.result.action === 'sent').length,
+        skipped: results.filter((r) => r.result.action === 'skipped').length,
+        failed: results.filter((r) => r.result.action === 'failed').length,
+        results,
+      })
     }
 
     if (action === 'send_missing') {

@@ -137,15 +137,20 @@ export interface MissingPaymentEmail {
 
 export interface TransactionalEmailDelivery {
   id: string
+  order_id: string
   order_number: string
   customer_email: string
   email_type: string
-  status: 'pending' | 'sending' | 'sent' | 'failed' | 'skipped'
+  status: 'pending' | 'queued' | 'sending' | 'sent' | 'delivered' | 'delivery_delayed' | 'bounced' | 'complained' | 'failed' | 'skipped'
   resend_message_id: string | null
   attempt_count: number
   last_error: string | null
   sent_at: string | null
   created_at: string
+  parent_delivery_id: string | null
+  manual_resend_by_name: string | null
+  manual_resend_at: string | null
+  orders?: { customer_name: string; created_at: string } | null
 }
 
 export interface TransactionalEmailResult {
@@ -466,6 +471,19 @@ export const supabaseTransactionalEmailService = {
       failed: number
       results: Array<{ orderNumber: string; customerEmail: string; paymentId: string; result: TransactionalEmailResult }>
     }>('manage-transactional-emails', { action: 'send_missing', limit }),
+  resend: (deliveryId: string) =>
+    invoke<{ result: TransactionalEmailResult }>('manage-transactional-emails', {
+      action: 'resend_delivery',
+      deliveryId,
+    }),
+  resendSelected: (deliveryIds: string[]) =>
+    invoke<{
+      processed: number
+      sent: number
+      skipped: number
+      failed: number
+      results: Array<{ deliveryId: string; result: TransactionalEmailResult }>
+    }>('manage-transactional-emails', { action: 'resend_deliveries', deliveryIds }),
 }
 
 /* ============================ Ops modules ==================================

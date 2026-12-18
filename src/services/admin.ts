@@ -245,6 +245,9 @@ export const transactionalEmailService = {
   send: (paymentId: string) => (requireBackend(), supabaseTransactionalEmailService.send(paymentId)),
   retry: (deliveryId: string) => (requireBackend(), supabaseTransactionalEmailService.retry(deliveryId)),
   sendMissing: (limit?: number) => (requireBackend(), supabaseTransactionalEmailService.sendMissing(limit)),
+  resend: (deliveryId: string) => (requireBackend(), supabaseTransactionalEmailService.resend(deliveryId)),
+  resendSelected: (deliveryIds: string[]) =>
+    (requireBackend(), supabaseTransactionalEmailService.resendSelected(deliveryIds)),
 }
 
 export const adminOrders = {

@@ -147,7 +147,7 @@ export async function resendConfig(sb: SupabaseClient): Promise<ResendConfig> {
 
 const DELIVERY_PERSONNEL = {
   name: 'Mr Femi Okpanachi',
-  phone: '091493849834',
+  phone: '0914-9320-2378',
 }
 
 export interface EmailSendResult {
@@ -347,18 +347,22 @@ export async function sendPaymentConfirmationEmail(
   sb: SupabaseClient,
   paymentId: string,
   claimOwner = 'system',
+  claimedDeliveryId?: string,
 ): Promise<EmailSendResult> {
-  const { data: claim, error: claimErr } = await sb.rpc('claim_transactional_email_delivery', {
-    p_payment_id: paymentId,
-    p_email_type: 'payment_confirmation',
-    p_claim_owner: claimOwner,
-  })
-  if (claimErr) return { action: 'failed', reason: claimErr.message }
-  const result = claim as { action?: string; deliveryId?: string; reason?: string }
-  if (result.action !== 'send' || !result.deliveryId) {
-    return { action: 'skipped', deliveryId: result.deliveryId, reason: result.reason }
+  let deliveryId = claimedDeliveryId
+  if (!deliveryId) {
+    const { data: claim, error: claimErr } = await sb.rpc('claim_transactional_email_delivery', {
+      p_payment_id: paymentId,
+      p_email_type: 'payment_confirmation',
+      p_claim_owner: claimOwner,
+    })
+    if (claimErr) return { action: 'failed', reason: claimErr.message }
+    const result = claim as { action?: string; deliveryId?: string; reason?: string }
+    if (result.action !== 'send' || !result.deliveryId) {
+      return { action: 'skipped', deliveryId: result.deliveryId, reason: result.reason }
+    }
+    deliveryId = result.deliveryId
   }
-  const deliveryId = result.deliveryId
 
   const { data: payment, error: paymentErr } = await sb
     .from('payment_transactions')
@@ -434,19 +438,23 @@ export async function sendOrderStatusEmail(
   orderId: string,
   status: string,
   claimOwner = 'system',
+  claimedDeliveryId?: string,
 ): Promise<EmailSendResult> {
   if (!ORDER_STATUS_MESSAGES[status]) return { action: 'skipped', reason: 'Unsupported order status.' }
-  const { data: claim, error: claimErr } = await sb.rpc('claim_order_status_email_delivery', {
-    p_order_id: orderId,
-    p_email_type: `order_${status}`,
-    p_claim_owner: claimOwner,
-  })
-  if (claimErr) return { action: 'failed', reason: claimErr.message }
-  const result = claim as { action?: string; deliveryId?: string; reason?: string }
-  if (result.action !== 'send' || !result.deliveryId) {
-    return { action: 'skipped', deliveryId: result.deliveryId, reason: result.reason }
+  let deliveryId = claimedDeliveryId
+  if (!deliveryId) {
+    const { data: claim, error: claimErr } = await sb.rpc('claim_order_status_email_delivery', {
+      p_order_id: orderId,
+      p_email_type: `order_${status}`,
+      p_claim_owner: claimOwner,
+    })
+    if (claimErr) return { action: 'failed', reason: claimErr.message }
+    const result = claim as { action?: string; deliveryId?: string; reason?: string }
+    if (result.action !== 'send' || !result.deliveryId) {
+      return { action: 'skipped', deliveryId: result.deliveryId, reason: result.reason }
+    }
+    deliveryId = result.deliveryId
   }
-  const deliveryId = result.deliveryId
   const { data: order, error: orderErr } = await sb
     .from('orders')
     .select(`id,order_number,customer_name,customer_email,customer_phone,order_status,payment_status,
@@ -485,6 +493,29 @@ export async function sendOrderStatusEmail(
   return resend.ok
     ? { action: 'sent', deliveryId, messageId: resend.id, status: resend.status }
     : { action: 'failed', deliveryId, reason: resend.summary, status: resend.status }
+}
+
+export async function sendManualEmailResend(
+  sb: SupabaseClient,
+  deliveryId: string,
+  claimOwner: string,
+): Promise<EmailSendResult> {
+  const { data: delivery, error } = await sb
+    .from('transactional_email_deliveries')
+    .select('id,email_type,order_id,payment_transaction_id,parent_delivery_id')
+    .eq('id', deliveryId)
+    .maybeSingle()
+  if (error || !delivery?.parent_delivery_id) {
+    return { action: 'skipped', deliveryId, reason: error?.message ?? 'Manual resend record was not found.' }
+  }
+  if (delivery.email_type === 'payment_confirmation') {
+    if (!delivery.payment_transaction_id) {
+      return { action: 'skipped', deliveryId, reason: 'Original confirmation is not linked to a payment.' }
+    }
+    return sendPaymentConfirmationEmail(sb, delivery.payment_transaction_id, claimOwner, deliveryId)
+  }
+  const status = String(delivery.email_type).replace(/^order_/, '')
+  return sendOrderStatusEmail(sb, delivery.order_id, status, claimOwner, deliveryId)
 }
 
 export function scheduleOrderStatusEmail(

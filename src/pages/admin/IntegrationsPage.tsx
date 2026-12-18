@@ -553,6 +553,7 @@ function TransactionalEmailRecovery() {
   const { toast } = useToast()
   const [missing, setMissing] = useState<MissingPaymentEmail[]>([])
   const [deliveries, setDeliveries] = useState<TransactionalEmailDelivery[]>([])
+  const [selected, setSelected] = useState<Set<string>>(new Set())
   const [loaded, setLoaded] = useState(false)
   const [busy, setBusy] = useState<string>()
 
@@ -597,6 +598,42 @@ function TransactionalEmailRecovery() {
     void reload()
   }
 
+  const canResend = (delivery: TransactionalEmailDelivery) =>
+    ['sent', 'delivered', 'delivery_delayed', 'bounced', 'complained', 'failed'].includes(delivery.status)
+    && ['payment_confirmation', 'order_processing', 'order_shipped', 'order_delivered', 'order_cancelled'].includes(delivery.email_type)
+
+  const toggleSelected = (deliveryId: string) => {
+    setSelected((current) => {
+      const next = new Set(current)
+      if (next.has(deliveryId)) next.delete(deliveryId)
+      else next.add(deliveryId)
+      return next
+    })
+  }
+
+  const resend = async (delivery: TransactionalEmailDelivery) => {
+    if (!confirm(`Are you sure you want to resend this email to ${delivery.customer_email}?`)) return
+    setBusy(`resend:${delivery.id}`)
+    const res = await transactionalEmailService.resend(delivery.id)
+    setBusy(undefined)
+    if (res.ok) toast(`Email ${res.result.action}.`, res.result.action === 'failed' ? 'error' : 'success')
+    else toast(res.reason ?? res.result?.reason ?? 'Could not resend the email.', 'error')
+    void reload()
+  }
+
+  const resendSelected = async () => {
+    if (!selected.size) return
+    if (!confirm(`Resend ${selected.size} selected email(s)?`)) return
+    setBusy('resend-bulk')
+    const res = await transactionalEmailService.resendSelected([...selected])
+    setBusy(undefined)
+    if (res.ok) {
+      toast(`Processed ${res.processed}: ${res.sent} sent, ${res.skipped} skipped, ${res.failed} failed.`, 'success')
+      setSelected(new Set())
+    } else toast(res.reason ?? 'Could not resend selected emails.', 'error')
+    void reload()
+  }
+
   if (!loaded) return <Spinner className="size-5" />
   if (!isSupabaseConfigured()) return null
 
@@ -614,6 +651,9 @@ function TransactionalEmailRecovery() {
         <div className="flex items-center gap-2">
           <button type="button" className="btn btn-outline btn-sm" disabled={!missing.length || busy === 'bulk'} onClick={() => void sendMissing()}>
             {busy === 'bulk' ? 'Sending…' : 'Send missing'}
+          </button>
+          <button type="button" className="btn btn-outline btn-sm" disabled={!selected.size || busy === 'resend-bulk'} onClick={() => void resendSelected()}>
+            {busy === 'resend-bulk' ? 'Resending…' : `Resend Selected Emails (${selected.size})`}
           </button>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => void reload()}>
             <RefreshCw className="size-3.5" /> Refresh
@@ -669,8 +709,10 @@ function TransactionalEmailRecovery() {
           <table className="w-full min-w-[760px] text-left text-xs">
             <thead className="bg-canvas text-muted">
               <tr>
+                <th className="px-3 py-2 font-medium">Select</th>
                 <th className="px-3 py-2 font-medium">Order</th>
-                <th className="px-3 py-2 font-medium">Recipient</th>
+                <th className="px-3 py-2 font-medium">Customer</th>
+                <th className="px-3 py-2 font-medium">Email Type</th>
                 <th className="px-3 py-2 font-medium">Status</th>
                 <th className="px-3 py-2 font-medium">Attempts</th>
                 <th className="px-3 py-2 font-medium">Resend ID</th>
@@ -680,21 +722,45 @@ function TransactionalEmailRecovery() {
             </thead>
             <tbody className="divide-y divide-line">
               {deliveries.length === 0 ? (
-                <tr><td colSpan={7} className="px-3 py-6 text-center text-muted">No transactional email deliveries yet.</td></tr>
+                <tr><td colSpan={9} className="px-3 py-6 text-center text-muted">No transactional email deliveries yet.</td></tr>
               ) : deliveries.map((delivery) => (
                 <tr key={delivery.id}>
+                  <td className="px-3 py-2.5">
+                    <input
+                      type="checkbox"
+                      checked={selected.has(delivery.id)}
+                      disabled={!canResend(delivery)}
+                      onChange={() => toggleSelected(delivery.id)}
+                      aria-label={`Select email for ${delivery.order_number}`}
+                    />
+                  </td>
                   <td className="px-3 py-2.5 font-mono">{delivery.order_number}</td>
-                  <td className="px-3 py-2.5">{delivery.customer_email}</td>
+                  <td className="px-3 py-2.5">
+                    <div>{delivery.orders?.customer_name ?? '—'}</div>
+                    <div className="text-muted">{delivery.customer_email}</div>
+                    <div className="text-faint">{formatDate(delivery.orders?.created_at)}</div>
+                  </td>
+                  <td className="px-3 py-2.5 capitalize">
+                    {delivery.email_type.replaceAll('_', ' ')}
+                    {delivery.manual_resend_at && <div className="text-muted">Manual resend</div>}
+                  </td>
                   <td className="px-3 py-2.5"><span className={`rounded-full px-2 py-0.5 font-semibold capitalize ${statusClass(delivery.status)}`}>{delivery.status}</span></td>
                   <td className="px-3 py-2.5">{delivery.attempt_count}</td>
                   <td className="px-3 py-2.5 font-mono">{delivery.resend_message_id ?? '—'}</td>
                   <td className="max-w-52 px-3 py-2.5">{delivery.last_error ?? formatDate(delivery.sent_at)}</td>
                   <td className="px-3 py-2.5">
-                    {delivery.status === 'failed' && (
-                      <button type="button" className="btn btn-outline btn-sm" disabled={busy === `retry:${delivery.id}`} onClick={() => void retry(delivery.id)}>
-                        <RotateCcw className="size-3.5" /> Retry
-                      </button>
-                    )}
+                    <div className="flex gap-1.5">
+                      {canResend(delivery) && (
+                        <button type="button" className="btn btn-outline btn-sm" disabled={busy === `resend:${delivery.id}`} onClick={() => void resend(delivery)}>
+                          <RotateCcw className="size-3.5" /> {busy === `resend:${delivery.id}` ? 'Resending…' : 'Resend Email'}
+                        </button>
+                      )}
+                      {delivery.status === 'failed' && (
+                        <button type="button" className="btn btn-outline btn-sm" disabled={busy === `retry:${delivery.id}`} onClick={() => void retry(delivery.id)}>
+                          <RotateCcw className="size-3.5" /> Retry
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
