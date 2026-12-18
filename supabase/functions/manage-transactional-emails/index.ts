@@ -18,33 +18,40 @@ interface PaymentCandidate {
   orders: {
     id: string
     order_number: string
+    customer_name: string
     customer_email: string
     total: number
     cod_balance: number | null
     payment_status: string
+    created_at: string
   } | null
   transactional_email_deliveries?: { status: string }[] | null
 }
 
 const UUID = /^[0-9a-f-]{36}$/i
 
-function candidateView(row: PaymentCandidate) {
-  const order = row.orders
-  const delivery = row.transactional_email_deliveries?.[0]
-  const amountRemaining = row.kind === 'commitment'
-    ? Math.max(0, Number(order?.cod_balance ?? order?.total ?? 0))
-    : 0
+function candidateView(group: {
+  paymentId: string
+  amountReceived: number
+  emailStatuses: string[]
+  row: PaymentCandidate
+}) {
+  const order = group.row.orders
+  const amountRemaining = Math.max(0, Number(order?.total ?? 0) - group.amountReceived)
   return {
-    paymentId: row.id,
+    paymentId: group.paymentId,
     orderId: order?.id ?? null,
     orderNumber: order?.order_number ?? '',
+    customerName: order?.customer_name ?? '',
     customerEmail: order?.customer_email ?? '',
-    paymentKind: row.kind,
+    orderDate: order?.created_at ?? '',
+    orderTotal: order?.total ?? 0,
+    paymentKind: group.row.kind,
     paymentStatus: order?.payment_status ?? '',
-    amountReceived: row.amount,
+    amountReceived: group.amountReceived,
     amountRemaining,
-    emailStatus: delivery?.status ?? 'missing',
-    paidAt: row.created_at,
+    emailStatus: group.emailStatuses[0] ?? 'missing',
+    paidAt: group.row.created_at,
   }
 }
 
@@ -52,15 +59,35 @@ async function missingPayments(sb: ReturnType<typeof serviceClient>) {
   const { data, error } = await sb
     .from('payment_transactions')
     .select(`id,kind,amount,created_at,
-      orders(id,order_number,customer_email,total,cod_balance,payment_status),
+      orders(id,order_number,customer_name,customer_email,total,cod_balance,payment_status,created_at),
       transactional_email_deliveries(status)`)
     .eq('status', 'success')
     .in('kind', ['payment', 'commitment'])
     .order('created_at', { ascending: false })
     .limit(200)
   if (error) throw new Error(error.message)
-  return ((data ?? []) as PaymentCandidate[])
-    .filter((row) => row.orders && row.transactional_email_deliveries?.[0]?.status !== 'sent')
+  const groups = new Map<string, {
+    paymentId: string
+    amountReceived: number
+    emailStatuses: string[]
+    row: PaymentCandidate
+  }>()
+  for (const row of (data ?? []) as PaymentCandidate[]) {
+    const orderId = row.orders?.id
+    if (!orderId) continue
+    const group = groups.get(orderId) ?? {
+      paymentId: row.id,
+      amountReceived: 0,
+      emailStatuses: [],
+      row,
+    }
+    group.paymentId = row.id
+    group.amountReceived += Number(row.amount ?? 0)
+    group.emailStatuses.push(...(row.transactional_email_deliveries ?? []).map((d) => d.status))
+    groups.set(orderId, group)
+  }
+  return [...groups.values()]
+    .filter((group) => !group.emailStatuses.some((status) => status === 'sent' || status === 'delivered'))
     .map(candidateView)
 }
 

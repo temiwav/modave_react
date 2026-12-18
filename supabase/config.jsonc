@@ -460,6 +460,7 @@
     "alatpay-webhook": { "verify_jwt": false },
     "bachs-webhook": { "verify_jwt": false },
     "dispatch-outbound-webhooks": { "verify_jwt": false },
+    "resend-webhook": { "verify_jwt": false },
     "admin-upload-image": { "verify_jwt": true },
     "manage-provider-credentials": { "verify_jwt": true },
     "manage-staff": { "verify_jwt": true },

@@ -152,14 +152,16 @@ function addressLine(address: Record<string, unknown> | null, pickup: string | n
   return escapeHtml(parts.join(', ') || 'Address on file')
 }
 
-export function renderPaymentConfirmationEmail(order: OrderRow, payment: PaymentRow): {
+export function renderPaymentConfirmationEmail(
+  order: OrderRow,
+  payment: PaymentRow,
+  amountReceived: number,
+): {
   subject: string
   html: string
 } {
   const currency = 'NGN'
-  const remaining = payment.kind === 'commitment'
-    ? Math.max(0, Number(order.cod_balance ?? order.total - payment.amount))
-    : 0
+  const remaining = Math.max(0, Number(order.total) - amountReceived)
   const partial = remaining > 0
   const items = (order.order_items ?? []).map((item) => `
     <tr>
@@ -191,7 +193,7 @@ export function renderPaymentConfirmationEmail(order: OrderRow, payment: Payment
     deliveryFee: escapeHtml(money(order.delivery_fee, currency)),
     tax: escapeHtml(money(order.tax, currency)),
     total: escapeHtml(money(order.total, currency)),
-    amountReceived: escapeHtml(money(payment.amount, currency)),
+    amountReceived: escapeHtml(money(amountReceived, currency)),
     amountRemaining: escapeHtml(money(remaining, currency)),
     deliveryMethod: text(order.delivery_method),
     recipient: text(address?.fullName ?? order.customer_name),
@@ -201,6 +203,51 @@ export function renderPaymentConfirmationEmail(order: OrderRow, payment: Payment
 
   return {
     subject: `We've received your order ${order.order_number} – Moda ve`,
+    html,
+  }
+}
+
+const ORDER_STATUS_MESSAGES: Record<string, { heading: string; message: string }> = {
+  processing: {
+    heading: 'Your Order Is Being Prepared',
+    message: 'We have started processing your order. Our team will keep you updated as it progresses.',
+  },
+  shipped: {
+    heading: 'Your Order Has Shipped',
+    message: 'Your order is on its way. Please keep your delivery contact details available.',
+  },
+  delivered: {
+    heading: 'Your Order Was Delivered',
+    message: 'Your order has been marked as delivered. Thank you for shopping with Moda ve.',
+  },
+  cancelled: {
+    heading: 'Your Order Was Cancelled',
+    message: 'Your order has been cancelled. Contact support if you have questions about this update.',
+  },
+}
+
+export function renderOrderStatusEmail(order: OrderRow, status: string): {
+  subject: string
+  html: string
+} {
+  const meta = ORDER_STATUS_MESSAGES[status] ?? {
+    heading: 'Order Status Update',
+    message: 'Your order status has been updated.',
+  }
+  const appUrl = (Deno.env.get('APP_URL') ?? 'https://modave.shop').replace(/\/$/, '')
+  const supportEmail = Deno.env.get('SUPPORT_EMAIL') ?? 'support@modave.shop'
+  const orderDate = new Intl.DateTimeFormat('en-NG', { dateStyle: 'medium', timeStyle: 'short' })
+    .format(new Date(order.created_at))
+  const items = (order.order_items ?? []).map((item) => `
+    <tr>
+      <td style="font-size:13px; color:#222222;">${text(item.name)}<br><span style="font-size:11px; color:#888888;">${text(item.variation, '')}</span></td>
+      <td align="center" style="font-size:13px; color:#222222;">${text(item.quantity)}</td>
+      <td align="right" style="font-size:13px; color:#222222;">${escapeHtml(money(item.line_total, 'NGN'))}</td>
+    </tr>`).join('')
+  const address = order.shipping_address
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${escapeHtml(meta.heading)} | Moda ve</title></head><body style="margin:0;padding:0;background-color:#f5f5f5;font-family:Arial,Helvetica,sans-serif;color:#222222;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f5f5f5;padding:30px 10px;"><tr><td align="center"><table width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;background-color:#ffffff;"><tr><td align="center" style="background-color:#111111;padding:30px 20px;"><a href="${escapeHtml(appUrl)}" style="color:#ffffff;text-decoration:none;font-size:30px;font-weight:bold;letter-spacing:4px;">MODA VE</a><p style="margin:8px 0 0;color:#cccccc;font-size:11px;letter-spacing:3px;">STYLE. ELEGANCE. YOU.</p></td></tr><tr><td align="center" style="padding:40px 30px 20px;"><h1 style="margin:0 0 12px;color:#171717;font-size:25px;font-weight:600;">${escapeHtml(meta.heading)}</h1><p style="margin:0;color:#666666;font-size:15px;line-height:25px;">Hi ${text(order.customer_name)},<br>${escapeHtml(meta.message)}</p></td></tr><tr><td style="padding:10px 30px 25px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f8f8f8;border:1px solid #eeeeee;"><tr><td align="center" style="padding:20px;"><p style="margin:0 0 7px;color:#888888;font-size:11px;letter-spacing:1px;">ORDER NUMBER</p><p style="margin:0;color:#111111;font-size:20px;font-weight:bold;">${text(order.order_number)}</p><p style="margin:10px 0 0;color:#238344;font-size:13px;font-weight:bold;text-transform:uppercase;">${text(status)}</p></td></tr></table></td></tr><tr><td style="padding:0 30px 25px;"><h2 style="font-size:17px;color:#171717;margin:0 0 15px;border-bottom:1px solid #eeeeee;padding-bottom:12px;">Order Summary</h2><table width="100%" cellpadding="8" cellspacing="0" border="0"><tr><td style="color:#777777;font-size:13px;">Order Date</td><td align="right" style="color:#222222;font-size:13px;">${escapeHtml(orderDate)}</td></tr><tr><td style="color:#777777;font-size:13px;">Order Total</td><td align="right" style="color:#222222;font-size:13px;font-weight:bold;">${escapeHtml(money(order.total, 'NGN'))}</td></tr><tr><td style="color:#777777;font-size:13px;">Delivery Method</td><td align="right" style="color:#222222;font-size:13px;">${text(order.delivery_method)}</td></tr></table></td></tr><tr><td style="padding:0 30px 25px;"><h2 style="font-size:17px;color:#171717;margin:0 0 15px;border-bottom:1px solid #eeeeee;padding-bottom:12px;">Items Ordered</h2><table width="100%" cellpadding="10" cellspacing="0" border="0"><tr style="background-color:#f8f8f8;"><th align="left" style="font-size:12px;color:#777777;">Product</th><th align="center" style="font-size:12px;color:#777777;">Qty</th><th align="right" style="font-size:12px;color:#777777;">Amount</th></tr>${items}</table></td></tr><tr><td style="padding:0 30px 25px;"><h2 style="font-size:17px;color:#171717;margin:0 0 15px;border-bottom:1px solid #eeeeee;padding-bottom:12px;">Delivery Information</h2><p style="font-size:13px;color:#777777;line-height:22px;margin:0;"><strong style="color:#222222;">Recipient:</strong> ${text(address?.fullName ?? order.customer_name)}<br><strong style="color:#222222;">Phone:</strong> ${text(address?.phone ?? order.customer_phone)}<br><strong style="color:#222222;">Delivery Address:</strong> ${addressLine(address, order.delivery_estimate)}</p></td></tr><tr><td align="center" style="padding:30px;"><a href="${escapeHtml(appUrl)}" style="display:inline-block;padding:15px 32px;background-color:#111111;color:#ffffff;font-size:13px;font-weight:bold;text-decoration:none;letter-spacing:1px;">CONTINUE SHOPPING</a></td></tr><tr><td align="center" style="padding:25px 30px;border-top:1px solid #eeeeee;"><p style="margin:0 0 8px;font-size:14px;font-weight:bold;color:#222222;">Need Help With Your Order?</p><p style="margin:0;font-size:13px;color:#777777;line-height:22px;">Email: <a href="mailto:${escapeHtml(supportEmail)}" style="color:#111111;text-decoration:none;font-weight:bold;">${escapeHtml(supportEmail)}</a><br>Website: <a href="${escapeHtml(appUrl)}" style="color:#111111;text-decoration:none;">${escapeHtml(appUrl.replace(/^https?:\/\//, ''))}</a></p></td></tr><tr><td align="center" style="background-color:#111111;padding:25px 20px;"><p style="margin:0 0 10px;color:#ffffff;font-size:18px;font-weight:bold;letter-spacing:3px;">MODA VE</p><p style="margin:0;color:#777777;font-size:10px;">&copy; 2026 Moda ve. All rights reserved.</p></td></tr></table></td></tr></table></body></html>`
+  return {
+    subject: `Your Moda ve order ${order.order_number} is now ${status}`,
     html,
   }
 }
@@ -281,7 +328,24 @@ export async function sendPaymentConfirmationEmail(
     return { action: 'skipped', deliveryId, reason: 'Payment is not successful.' }
   }
 
-  const rendered = renderPaymentConfirmationEmail(order as OrderRow, payment as PaymentRow)
+  const { data: successfulPayments, error: paymentsErr } = await sb
+    .from('payment_transactions')
+    .select('amount')
+    .eq('order_id', payment.order_id)
+    .eq('status', 'success')
+    .in('kind', ['payment', 'commitment'])
+  if (paymentsErr) {
+    await sb.from('transactional_email_deliveries').update({
+      status: 'failed', last_error: paymentsErr.message, updated_at: new Date().toISOString(),
+    }).eq('id', deliveryId)
+    return { action: 'failed', deliveryId, reason: paymentsErr.message }
+  }
+  const amountReceived = (successfulPayments ?? []).reduce(
+    (sum, row) => sum + Number((row as { amount: number }).amount ?? 0),
+    0,
+  )
+
+  const rendered = renderPaymentConfirmationEmail(order as OrderRow, payment as PaymentRow, amountReceived)
   const resend = await postResend({
     to: (order as OrderRow).customer_email,
     subject: rendered.subject,
@@ -303,6 +367,77 @@ export async function sendPaymentConfirmationEmail(
   return resend.ok
     ? { action: 'sent', deliveryId, messageId: resend.id, status: resend.status }
     : { action: 'failed', deliveryId, reason: resend.summary, status: resend.status }
+}
+
+export async function sendOrderStatusEmail(
+  sb: SupabaseClient,
+  orderId: string,
+  status: string,
+  claimOwner = 'system',
+): Promise<EmailSendResult> {
+  if (!ORDER_STATUS_MESSAGES[status]) return { action: 'skipped', reason: 'Unsupported order status.' }
+  const { data: claim, error: claimErr } = await sb.rpc('claim_order_status_email_delivery', {
+    p_order_id: orderId,
+    p_email_type: `order_${status}`,
+    p_claim_owner: claimOwner,
+  })
+  if (claimErr) return { action: 'failed', reason: claimErr.message }
+  const result = claim as { action?: string; deliveryId?: string; reason?: string }
+  if (result.action !== 'send' || !result.deliveryId) {
+    return { action: 'skipped', deliveryId: result.deliveryId, reason: result.reason }
+  }
+  const deliveryId = result.deliveryId
+  const { data: order, error: orderErr } = await sb
+    .from('orders')
+    .select(`id,order_number,customer_name,customer_email,customer_phone,order_status,payment_status,
+      payment_method,delivery_method,delivery_estimate,shipping_address,subtotal,discount,delivery_fee,tax,total,
+      cod_balance,created_at,order_items(product_id,name,variation,quantity,unit_price,line_total)`)
+    .eq('id', orderId)
+    .maybeSingle()
+  if (orderErr || !order) {
+    const reason = orderErr?.message ?? 'Order was not found.'
+    await sb.from('transactional_email_deliveries').update({
+      status: 'failed', last_error: reason, updated_at: new Date().toISOString(),
+    }).eq('id', deliveryId)
+    return { action: 'failed', deliveryId, reason }
+  }
+
+  const rendered = renderOrderStatusEmail(order as OrderRow, status)
+  const resend = await postResend({
+    to: (order as OrderRow).customer_email,
+    subject: rendered.subject,
+    html: rendered.html,
+  })
+  const now = new Date().toISOString()
+  const update = resend.ok
+    ? {
+        status: 'sent', resend_message_id: resend.id ?? null,
+        last_error: null, response_summary: resend.summary,
+        sent_at: now, claimed_by: null, claimed_at: null, updated_at: now,
+      }
+    : {
+        status: 'failed', last_error: resend.summary || `HTTP ${resend.status}`,
+        response_summary: resend.summary, claimed_by: null, claimed_at: null, updated_at: now,
+      }
+  const { error: updateErr } = await sb.from('transactional_email_deliveries').update(update).eq('id', deliveryId)
+  if (updateErr) return { action: 'failed', deliveryId, reason: updateErr.message }
+  return resend.ok
+    ? { action: 'sent', deliveryId, messageId: resend.id, status: resend.status }
+    : { action: 'failed', deliveryId, reason: resend.summary, status: resend.status }
+}
+
+export function scheduleOrderStatusEmail(
+  sb: SupabaseClient,
+  orderId: string,
+  status: string,
+  claimOwner: string,
+): void {
+  const run = sendOrderStatusEmail(sb, orderId, status, claimOwner).catch((error) => {
+    console.warn('[transactional-email] order status failed:', error instanceof Error ? error.message : error)
+  })
+  const runtime = (globalThis as { EdgeRuntime?: { waitUntil?: (promise: Promise<unknown>) => void } }).EdgeRuntime
+  if (runtime?.waitUntil) runtime.waitUntil(run)
+  else void run
 }
 
 export function schedulePaymentConfirmationEmail(sb: SupabaseClient, paymentId: string, claimOwner: string): void {

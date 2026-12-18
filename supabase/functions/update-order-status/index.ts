@@ -4,6 +4,7 @@
 // function so no client can skip steps or grant payment status.
 import { callerUser, errReason, isStaffUser, json, preflight, rateLimit, serviceClient } from '../_shared/supabase.ts'
 import { scheduleOutboundDispatch } from '../_shared/outbound.ts'
+import { scheduleOrderStatusEmail } from '../_shared/transactional-email.ts'
 
 const VALID = new Set(['processing', 'shipped', 'delivered', 'cancelled', 'refunded'])
 
@@ -46,6 +47,7 @@ Deno.serve(async (req: Request) => {
     })
     if (error) throw new Error(error.message)
     scheduleOutboundDispatch(sb, 'update-order-status')
+    if (body.status !== 'refunded') scheduleOrderStatusEmail(sb, body.orderId, body.status, 'update-order-status')
     return json(req, { ok: true, ...data })
   } catch (error) {
     return json(req, { ok: false, reason: errReason(error, 'Could not update the order.') }, 400)

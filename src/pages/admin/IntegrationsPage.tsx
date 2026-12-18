@@ -160,6 +160,8 @@ const OUTBOUND_WEBHOOKS: Record<OutboundWebhookEventType, { label: string; descr
   cod_commitment_paid: { label: 'COD commitment paid', description: 'Verified cash-on-delivery commitment fee.' },
 }
 
+const ENABLE_GENERIC_OUTBOUND_WEBHOOK_UI = false
+
 const formatDate = (value: string | null | undefined) =>
   value ? new Intl.DateTimeFormat('en-NG', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—'
 
@@ -496,7 +498,9 @@ function TransactionalEmailRecovery() {
             <tr>
               <th className="px-3 py-2 font-medium">Order</th>
               <th className="px-3 py-2 font-medium">Customer</th>
+              <th className="px-3 py-2 font-medium">Date</th>
               <th className="px-3 py-2 font-medium">Payment</th>
+              <th className="px-3 py-2 font-medium">Total</th>
               <th className="px-3 py-2 font-medium">Received</th>
               <th className="px-3 py-2 font-medium">Balance</th>
               <th className="px-3 py-2 font-medium">Email</th>
@@ -505,12 +509,17 @@ function TransactionalEmailRecovery() {
           </thead>
           <tbody className="divide-y divide-line">
             {missing.length === 0 ? (
-              <tr><td colSpan={7} className="px-3 py-6 text-center text-muted">No missing payment confirmation emails.</td></tr>
+              <tr><td colSpan={9} className="px-3 py-6 text-center text-muted">No missing payment confirmation emails.</td></tr>
             ) : missing.map((row) => (
-              <tr key={row.paymentId}>
+              <tr key={row.orderId ?? row.paymentId}>
                 <td className="px-3 py-2.5 font-mono">{row.orderNumber}</td>
-                <td className="px-3 py-2.5">{row.customerEmail}</td>
+                <td className="px-3 py-2.5">
+                  <div>{row.customerName || '—'}</div>
+                  <div className="text-muted">{row.customerEmail}</div>
+                </td>
+                <td className="px-3 py-2.5">{formatDate(row.orderDate)}</td>
                 <td className="px-3 py-2.5 capitalize">{row.paymentKind === 'commitment' ? 'Partial / COD' : 'Full'} · {row.paymentStatus}</td>
+                <td className="px-3 py-2.5">NGN {row.orderTotal.toLocaleString('en-NG')}</td>
                 <td className="px-3 py-2.5">NGN {row.amountReceived.toLocaleString('en-NG')}</td>
                 <td className="px-3 py-2.5">NGN {row.amountRemaining.toLocaleString('en-NG')}</td>
                 <td className="px-3 py-2.5 capitalize">{row.emailStatus}</td>
@@ -786,8 +795,10 @@ export function AdminIntegrationsPage() {
         </section>
       </div>
 
-      <OutboundWebhookManager />
       <TransactionalEmailRecovery />
+      {/* Make.com/Gmail transactional email delivery is replaced by Resend. Generic webhook
+          records and backend endpoints are preserved, but the destination UI is disabled. */}
+      {ENABLE_GENERIC_OUTBOUND_WEBHOOK_UI ? <OutboundWebhookManager /> : null}
     </>
   )
 }

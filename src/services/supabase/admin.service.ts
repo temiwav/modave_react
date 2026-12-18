@@ -123,7 +123,10 @@ export interface MissingPaymentEmail {
   paymentId: string
   orderId: string | null
   orderNumber: string
+  customerName: string
   customerEmail: string
+  orderDate: string
+  orderTotal: number
   paymentKind: string
   paymentStatus: string
   amountReceived: number
